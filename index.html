@@ -440,7 +440,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='40';
+const APPV='41';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -753,13 +753,19 @@ function usos(id){
   D.mus.games.forEach(g=>{if([].concat(g.a.ids||[],g.b.ids||[]).includes(id))n++;});
   return n;
 }
-function eloRun(games){// games: [{t:[[ids],[ids]...] en orden de llegada (empates en el mismo grupo), at}]
-  const R={},last={},n={},peak={},K=32,get=id=>R[id]==null?1000:R[id];
+function eloRun(games){// games: [{t:[[ids],[ids]...] por puesto (los del mismo grupo van juntos), tie?, at}]
+  const q=Math.log(10)/400,PI2=Math.PI*Math.PI,R={},rd={},last={},n={},peak={},gf=x=>1/Math.sqrt(1+3*q*q*x*x/PI2);
+  const ini=id=>{if(R[id]==null){R[id]=1000;rd[id]=ELO_RD0;n[id]=0;peak[id]=1000;}};
   games.slice().sort((a,b)=>a.at-b.at).forEach(g=>{
-    const T=g.t.map(ids=>ids.filter(P)).filter(x=>x.length);if(T.length<2)return;
-    const tr=T.map(ids=>ids.reduce((a,id)=>a+get(id),0)/ids.length),d=T.map(()=>0);
-    for(let i=0;i<T.length;i++)for(let j=0;j<T.length;j++){if(i===j)continue;const E=1/(1+Math.pow(10,(tr[j]-tr[i])/400)),S=i<j?1:0;d[i]+=K/(T.length-1)*(S-E);}
-    T.forEach((ids,i)=>ids.forEach(id=>{R[id]=get(id)+d[i];last[id]=d[i];n[id]=(n[id]||0)+1;peak[id]=Math.max(peak[id]||1000,R[id]);}));
+    const T=g.t.map(ids=>[...new Set(ids)].filter(P)).filter(x=>x.length);if(T.length<2)return;
+    const pos={};T.forEach((ids,i)=>ids.forEach(id=>{if(pos[id]==null)pos[id]=i;ini(id);}));const ids=Object.keys(pos),L=T.length-1;
+    const r0={},d0={};ids.forEach(id=>{r0[id]=R[id];d0[id]=n[id]>0?Math.min(ELO_RD0,Math.sqrt(rd[id]*rd[id]+ELO_C*ELO_C)):rd[id];});
+    ids.forEach(i=>{let sGS=0,sG2=0;
+      ids.forEach(j=>{if(pos[i]===pos[j])return;const gj=gf(d0[j]),E=1/(1+Math.pow(10,-gj*(r0[i]-r0[j])/400)),S=g.tie?.5:pos[i]<pos[j]?1:0;sGS+=gj*(S-E);sG2+=gj*gj*E*(1-E);});
+      if(!sG2)return;
+      const nrd=Math.sqrt(1/(1/(d0[i]*d0[i])+q*q*sG2));let d=q*nrd*nrd*sGS;
+      if(!g.tie){if(pos[i]===0&&d<1)d=1;else if(pos[i]===L&&d>-1)d=-1;}
+      R[i]=r0[i]+d;last[i]=d;rd[i]=Math.max(ELO_RDMIN,nrd);n[i]++;if(R[i]>peak[i])peak[i]=R[i];});
   });
   return {R,last,n,peak};
 }
@@ -2065,18 +2071,13 @@ function resDe(k,g){// id -> 'w' | 'd' | 'l'
   else{const w=g.winner!==undefined?g.winner:(g.ranking&&g.ranking[0]);g.order.forEach(id=>o[id]=!w?'d':w===id?'w':'l');}
   return o;
 }
-function eloSimple(k){
-  const R={},last={},n={},peak={},get=id=>R[id]==null?1000:R[id];
-  D[k].games.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(g=>{
-    const r=resDe(k,g),A=Object.keys(r).filter(id=>P(id)&&r[id]!=='l'?true:false),ids=Object.keys(r).filter(P);if(ids.length<2)return;
+function eloSimple(k){const out=[];
+  D[k].games.forEach(g=>{const r=resDe(k,g),ids=Object.keys(r).filter(P);if(ids.length<2)return;
     if(k==='billar')g=biNorm(g);
     let sa,sb;if(k==='tabu'||k==='billar'){sa=(g.a.ids||[]).filter(P);sb=(g.b.ids||[]).filter(P);}else{sa=[ids[0]];sb=[ids[1]];}
-    if(!sa.length||!sb.length)return;
-    const ra=sa.reduce((x,id)=>x+get(id),0)/sa.length,rb=sb.reduce((x,id)=>x+get(id),0)/sb.length,E=1/(1+Math.pow(10,(rb-ra)/400)),S=r[sa[0]]==='w'?1:r[sa[0]]==='d'?.5:0,d=32*(S-E);
-    sa.forEach(id=>{R[id]=get(id)+d;last[id]=d;});sb.forEach(id=>{R[id]=get(id)-d;last[id]=-d;});
-    sa.concat(sb).forEach(id=>{n[id]=(n[id]||0)+1;peak[id]=Math.max(peak[id]||1000,R[id]);});
-  });
-  return {R,last,n,peak};
+    if(!sa.length||!sb.length)return;const ra=r[sa[0]];
+    out.push(ra==='d'?{at:g.createdAt,t:[sa,sb],tie:true}:{at:g.createdAt,t:ra==='w'?[sa,sb]:[sb,sa]});});
+  return eloRun(out);
 }
 function simpleStats(k,id){const x={g:0,w:0,d:0};D[k].games.forEach(g=>{const r=resDe(k,g)[id];if(!r)return;x.g++;if(r==='w')x.w++;if(r==='d')x.d++;});return x;}
 function jugadoresSimple(k,pre){
