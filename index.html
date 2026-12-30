@@ -440,7 +440,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='39';
+const APPV='40';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -1741,8 +1741,8 @@ VIEWS.mus=()=>{
         '<div class="parejas">'+['a','b'].map(k=>'<div class="pareja '+k+'"><span class="lab">'+(k==='a'?'Pareja azul':'Pareja roja')+'</span>'+s[k].map(id=>'<div class="pj-row"><button type="button" class="cbtn" data-act="mu-carta" data-pid="'+esc(id)+'" aria-label="Cambiar carta de '+esc(pName(id))+'">'+carta(P(id),36)+'</button><button type="button" class="op pj" data-act="mu-swap" data-pid="'+esc(id)+'">'+esc(pName(id))+'</button></div>').join('')+'</div>').join('')+'</div><div class="fila" style="justify-content:space-between;margin-top:6px"><p class="ayuda">Toca a alguien para cambiarlo de pareja.</p><button type="button" class="atajo" data-act="mu-savepreset">⭐ Guardar</button></div>'
       :'')+'</div>'+
       '<div class="card"><h3>Partida</h3><p class="campo">Juego a</p><div class="seg">'+[30,40].map(v=>'<button type="button" data-act="mu-target" data-v="'+v+'" aria-pressed="'+(s.target===v)+'">'+v+' tantos</button>').join('')+'</div>'+
-      '<p class="campo">Juegos por vaca</p><div class="seg">'+[1,2,3,4,5].map(v=>'<button type="button" data-act="mu-juegos" data-v="'+v+'" aria-pressed="'+(s.juegos===v)+'">'+v+'</button>').join('')+'</div>'+
-      '<p class="campo">Vacas para ganar</p><div class="seg">'+[1,2,3,4,5].map(v=>'<button type="button" data-act="mu-vacas" data-v="'+v+'" aria-pressed="'+(s.vacas===v)+'">'+v+'</button>').join('')+'</div>'+
+      '<p class="campo">Juegos por vaca</p><div class="seg">'+[1,2,3].map(v=>'<button type="button" data-act="mu-juegos" data-v="'+v+'" aria-pressed="'+(s.juegos===v)+'">'+v+'</button>').join('')+'<button type="button" data-act="mu-otro" data-v="juegos" aria-pressed="'+(s.juegos>3)+'">'+(s.juegos>3?'Otro · '+s.juegos:'Otro')+'</button></div>'+
+      '<p class="campo">Vacas para ganar</p><div class="seg">'+[1,2,3].map(v=>'<button type="button" data-act="mu-vacas" data-v="'+v+'" aria-pressed="'+(s.vacas===v)+'">'+v+'</button>').join('')+'<button type="button" data-act="mu-otro" data-v="vacas" aria-pressed="'+(s.vacas>3)+'">'+(s.vacas>3?'Otro · '+s.vacas:'Otro')+'</button></div>'+
       '<div style="margin-top:16px"><button type="button" class="btn full" data-act="mu-go">'+(s.ids.length===4?'Empezar':'Elige a los cuatro')+'</button></div></div>';
   }else{
     const g=D.mus.live,s=musState(g);
@@ -1962,6 +1962,7 @@ app.addEventListener('click',e=>{
     case 'mu-target':UI.mus.target=+v;render();break;
     case 'mu-juegos':UI.mus.juegos=+v;render();break;
     case 'mu-vacas':UI.mus.vacas=+v;render();break;
+    case 'mu-otro':{const lab=v==='juegos'?'¿Cuántos juegos por vaca?':'¿Cuántas vacas para ganar?',x=prompt(lab,String(Math.max(4,UI.mus[v]||4)));const n=parseInt(x,10);if(n>0&&n<100){UI.mus[v]=n;render();}else if(x!=null)toast('Escribe un número.',true);break;}
     case 'mu-go':{const s=UI.mus;musPairs();if(s.ids.length!==4){toast('Elige a los cuatro jugadores y haz las parejas.',true);break;}newLive('mus',{sentar:true,sent:{mano:null,der:null},mano:0,manos:0,corrido:true,a:{name:'',ids:s.a.slice()},b:{name:'',ids:s.b.slice()},target:s.target,juegos:s.juegos,vacas:s.vacas,log:[]});break;}
     case 'mu-add':case 'mu-ord':{const g=D.mus.live,before=musState(g);g.log.push(a==='mu-ord'?{t:t.dataset.t,ord:true}:{t:t.dataset.t,n:+t.dataset.n});const after=musState(g);vib();
       if(after.winner)flash('¡Partida!');else if(after[t.dataset.t].v>before[t.dataset.t].v)flash('¡Vaca! 🐄');else if(after.lastJ&&(after.a.j+after.b.j+after.a.v+after.b.v)!==(before.a.j+before.b.j+before.a.v+before.b.v))flash('¡Juego!');
