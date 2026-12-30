@@ -177,6 +177,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .bi-marc{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0}.bi-p{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 var(--line)}.bi-p.w{background:var(--gold)}.bi-n{font:900 54px/1 Archivo,system-ui,sans-serif}
 .bi-opts{display:grid;gap:8px}.bi-opts .op{justify-content:flex-start;text-align:left;min-height:48px}.bi-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bi-q .op:first-child{grid-column:1/-1}.bi-q .op{justify-content:center}
 .esic{display:block;flex:none}.esic2{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:8px;background:#F3E2B0}.es-ics{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.es-ics>span{display:inline-flex;align-items:center;gap:1px;font-size:13px}.es-cic{display:flex;margin-top:16px}
+.pm .m5{min-width:52px;font-size:15px}
 .es-orden{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.es-orden li{display:flex;gap:8px;align-items:center}
 .es-mr{display:flex;align-items:center;gap:8px;min-height:40px;flex-wrap:wrap}.es-mn{font-weight:800;min-width:64px}.es-big{margin-left:auto;font-size:26px;font-weight:900}.es-n{min-width:24px;text-align:center;font-size:20px}
 .es-escs .es-mn{flex:1}.es-tot{display:grid;gap:4px;margin-top:8px}.es-manos{padding-left:0;list-style:none;display:grid;gap:12px;margin:8px 0 12px}.es-mh{display:flex;gap:8px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line,#e6dcc6);padding-bottom:4px;margin-bottom:4px}.es-manos .es-mr{min-height:32px}
@@ -684,6 +685,7 @@ function eloGames(k){
       return {at:g.createdAt,t:[w].concat(grupos(rest,sc))};});
   if(k==='catan')return D.catan.games.map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{})}));
   if(k==='mus')return D.mus.games.filter(g=>g.winner).map(g=>({at:g.createdAt,t:g.winner==='a'?[g.a.ids||[],g.b.ids||[]]:[g.b.ids||[],g.a.ids||[]]}));
+  if(k==='pepino')return D.pepino.games.filter(g=>g.limit).map(g=>({at:g.createdAt,t:(g.ranking||[]).map(x=>[x])})).concat(D.pepino.games.filter(g=>!g.limit).map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{},g.modo==='pierde')})));
   if(k==='chinchon')return D.chinchon.games.map(g=>({at:g.createdAt,t:(g.ranking||[]).map(x=>[x])}));
   if(k==='escoba'||k==='pepino'||k==='culo')return D[k].games.map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{},g.modo==='pierde')}));
   if(k==='marcador')return D.marcador.games.map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{},g.low)}));
@@ -1410,13 +1412,13 @@ function roundInputs(g,key,extra){
   return g.order.map(id=>{
     const out=extra&&extra.out&&extra.out[id];
     return '<div class="mrow'+(out?' out':'')+(extra&&extra.lead===id?' lead':'')+'">'+whoH(id,30)+'<span class="tot">'+(extra&&extra.tot?extra.tot[id]:0)+'</span>'+
-      (out?'<span class="ayuda" style="text-align:center">Eliminado</span>':'<div class="pm"><button type="button" data-act="'+key+'-neg" data-pid="'+esc(id)+'" aria-pressed="'+!!neg[id]+'" aria-label="Restar">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" data-rin="'+esc(id)+'" aria-label="Puntos de '+esc(pName(id))+' en esta ronda"></div>')+'</div>';
+      (out?'<span class="ayuda" style="text-align:center">Eliminado</span>':'<div class="pm">'+(extra&&extra.m5?'<button type="button" class="m5" data-act="'+key+'-m5" data-pid="'+esc(id)+'" aria-pressed="'+!!UI[key].m5[id]+'" aria-label="Restar 5">−5</button>':'<button type="button" data-act="'+key+'-neg" data-pid="'+esc(id)+'" aria-pressed="'+!!neg[id]+'" aria-label="Restar">−</button>')+'<input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="0" data-rin="'+esc(id)+'" aria-label="Puntos de '+esc(pName(id))+' en esta ronda"></div>')+'</div>';
   }).join('');
 }
 function readRound(g,key,skip){
   const r={};let any=false;
-  g.order.forEach(id=>{if(skip&&skip[id])return;const el=document.querySelector('[data-rin="'+id+'"]');const v=parseInt((el&&el.value)||'0',10)||0;const n=UI[key].neg[id]?-v:v;r[id]=n;if(el&&el.value!=='')any=true;});
-  UI[key].neg={};return any?r:null;
+  g.order.forEach(id=>{if(skip&&skip[id])return;const el=document.querySelector('[data-rin="'+id+'"]');const v=parseInt((el&&el.value)||'0',10)||0;const n=UI[key].m5&&UI[key].m5[id]?-5:UI[key].neg[id]?-v:v;r[id]=n;if(el&&el.value!=='')any=true;});
+  UI[key].neg={};if(UI[key].m5){UI[key].m5={};return r;}return any?r:null;
 }
 function roundsTable(g,fmt){
   if(!g.rounds.length)return '';
@@ -2177,7 +2179,7 @@ app.addEventListener('click',e=>{
 /* ---------- escoba, pepino (puntos por ronda), culo, billar ---------- */
 const PTS={escoba:{pre:'es',n:'Escoba',targets:[15,21,31],def:21,modo:'gana'},pepino:{pre:'pe',n:'Pepino',targets:[50,100,150],def:100,modo:'pierde'}};
 UI.es={ids:[],target:21,mano:null,r:null,modo:'gana',neg:{},open:{},openP:{},sortP:'win'};
-UI.pe={ids:[],target:100,modo:'pierde',neg:{},open:{},openP:{},sortP:'win'};
+UI.pe={ids:[],limit:100,m5:{},target:100,modo:'pierde',neg:{},open:{},openP:{},sortP:'win'};
 UI.cu={ids:[],cur:[],open:{},openP:{},sortP:'win'};
 UI.bi={ids:[],a:[],b:[],size:1,bo:3,open:{},openP:{},sortP:'win'};
 UI.ch.open=UI.ch.open||{};UI.ch.openP=UI.ch.openP||{};UI.ch.sortP=UI.ch.sortP||'win';
@@ -2256,7 +2258,24 @@ VIEWS.escoba=()=>{
     body+='<div><button type="button" class="link rojo" data-act="g-quit" data-k="escoba">Abandonar</button></div>';}
   return {html:header('Escoba',subs4(k,D.escoba.live))+'<main>'+body+'</main>'};
 };
-VIEWS.pepino=()=>viewPuntos('pepino');
+VIEWS.pepino=()=>{
+  const k='pepino',s=UI.pe,t=R.t||'jugar';let body;s.m5=s.m5||{};s.limit=s.limit||100;
+  if(t==='elo')body=eloH(k);else if(t==='stats')body=jugadoresSimple(k,'pe');
+  else if(t==='partidas')body=partidasSimple(k,'pe',g=>rankLinea(Object.assign({},g,{final:g.limit?null:g.final})));
+  else if(!D.pepino.live){s.ids=s.ids.filter(P);const ls=[50,75,100,150],otro=!ls.includes(s.limit);
+    body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'pe-pick')+'</div></div><div class="card"><h3>Partida</h3>'+
+      '<p class="campo">Se elimina al pasar de</p><div class="seg">'+ls.map(v=>'<button type="button" data-act="pe-limit" data-v="'+v+'" aria-pressed="'+(s.limit===v)+'">'+v+'</button>').join('')+'<button type="button" data-act="pe-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+s.limit:'Otro')+'</button></div>'+
+      '<button class="btn full" style="margin-top:16px" data-act="pe-go"'+(s.ids.length>=2?'':' disabled')+'>'+(s.ids.length>=2?'Repartir':'Elige al menos dos jugadores')+'</button></div>';}
+  else{const g=D.pepino.live;
+    if(!g.limit){body=viewPuntos('pepino').html.split('<main>')[1].replace(/<\/main>$/,'');}
+    else{const st=chState(g),lead=g.rounds.length?st.vivos.slice().sort((a,b)=>st.tot[a]-st.tot[b])[0]:null;
+      if(st.winner)body='<div class="ganador"><span class="muted" style="font-weight:800">Último en pie</span><div class="who" style="margin-top:8px">'+chip(P(st.winner),44)+'<h2>¡Gana '+esc(pName(st.winner))+'!</h2></div><div class="fila" style="margin-top:12px"><button class="btn dark" data-act="pe-save">Guardar partida</button><button class="btn sm" data-act="pe-undo">Deshacer</button></div></div>';
+      else body='<div class="card"><div class="fila" style="justify-content:space-between"><h3>Mano '+(g.rounds.length+1)+'</h3><span class="ayuda">Eliminado al pasar de '+g.limit+'</span></div><div class="mrc" style="margin-top:12px">'+roundInputs(g,'pe',{tot:st.tot,lead,out:st.out,m5:1})+'</div>'+
+        '<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="pe-round">Apuntar mano</button>'+(g.rounds.length?'<button type="button" class="btn sm" data-act="pe-undo">Deshacer</button>':'')+'</div></div>'+
+        '<div class="res-wrap">'+st.vivos.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">le quedan '+Math.max(0,g.limit-st.tot[id])+'</span></span>').join('')+'</div>';
+      body+=roundsTable(g)+'<div><button type="button" class="link rojo" data-act="g-quit" data-k="pepino">Abandonar</button></div>';}}
+  return {html:header('Pepino',subs4(k,D.pepino.live))+'<main>'+body+'</main>'};
+};
 
 function cuState(g){const n=g.order.length,pts={},pres={},culo={};g.order.forEach(id=>{pts[id]=0;pres[id]=0;culo[id]=0;});
   g.rounds.forEach(r=>r.forEach((id,i)=>{if(!(id in pts))return;pts[id]+=n-1-i;if(i===0)pres[id]++;if(i===r.length-1)culo[id]++;}));return {pts,pres,culo};}
@@ -2364,6 +2383,16 @@ app.addEventListener('click',e=>{
         g.rounds.push({mano:esMano(g,g.rounds.length),cat:JSON.parse(JSON.stringify(r))});u.r=esNew();save();render();break;}
       case 'undo':D.escoba.live.rounds.pop();u.r=esNew();save();render();break;
       case 'save':{const st=esState(D.escoba.live);finishGame(k,{final:st.tot,ranking:st.ranking,winner:st.winner});u.ids=[];u.mano=null;break;}
+    }
+  }else if(pre==='pe'&&(op==='limit'||op==='otro'||op==='m5'||(D.pepino.live&&D.pepino.live.limit)||(!D.pepino.live&&op==='go'))){
+    switch(op){
+      case 'limit':u.limit=+v;render();break;
+      case 'otro':{const x=prompt('¿Se elimina al pasar de cuántos puntos?',String(u.limit));const n=parseInt(x,10);if(n>0&&n<10000){u.limit=n;render();}else if(x!=null)toast('Escribe un número.',true);break;}
+      case 'm5':u.m5[pid]=!u.m5[pid];t.setAttribute('aria-pressed',u.m5[pid]);{const el=document.querySelector('[data-rin="'+pid+'"]');if(el){el.disabled=!!u.m5[pid];if(u.m5[pid])el.value='';}}break;
+      case 'go':if(u.ids.length<2)break;u.m5={};newLive(k,{order:u.ids.slice(),limit:u.limit,reeng:0,rounds:[]});break;
+      case 'round':{const g=D.pepino.live,st=chState(g),r=readRound(g,'pe',st.out);g.rounds.push(r);save();const s2=chState(g);if(s2.winner)flash('¡'+pName(s2.winner)+'!');render();break;}
+      case 'undo':D.pepino.live.rounds.pop();save();render();break;
+      case 'save':{const g=D.pepino.live,st=chState(g),rk=[st.winner].concat(g.order.filter(x=>x!==st.winner).sort((x,y)=>st.tot[x]-st.tot[y]));finishGame(k,{final:st.tot,ranking:rk,winner:st.winner});u.ids=[];break;}
     }
   }else if(pre==='pe'){
     switch(op){
