@@ -155,6 +155,8 @@ input:focus{border-color:var(--felt);outline:none}
 .atajo{display:inline-flex;align-items:center;border-radius:999px;background:var(--paper);border:2px solid var(--line);font-weight:800;font-size:14px;min-height:36px;padding:0 12px;color:var(--ink)}
 span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font-weight:800}span.atajo .x{padding:0 10px 0 4px;color:var(--soft);font-size:18px}
 .plegable.item{flex-direction:row;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.sw-mas{display:grid;place-items:center;font:900 22px/1 Archivo,system-ui,sans-serif;color:var(--soft);border:2px dashed var(--soft)!important;background:#fff}
+.sw-mas.on{background:var(--c);border-style:solid!important}
 .am-ics{display:flex;gap:4px;align-items:center;margin-right:6px}
 .am-body{padding:4px 16px 16px;border-top:1px solid var(--line)}
 .am-ed{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -162,7 +164,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .pj-row{display:flex;align-items:center;gap:6px}.pj-row .op{flex:1;justify-content:flex-start}
 .cbtn{flex:none;padding:2px;border-radius:8px}.cbtn:active{background:var(--line)}
 .carta,.dic{flex:none;display:inline-block;vertical-align:middle}
-.cartas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:60vh;overflow-y:auto}
+.cartas{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:60vh;overflow-y:auto}
 .cartas button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:2px solid transparent;font-size:11px;font-weight:700;line-height:1.15;color:var(--soft)}
 .cartas button[aria-pressed=true]{border-color:var(--ink);background:var(--paper);color:var(--ink)}
 .tenis{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
@@ -356,6 +358,7 @@ const $=s=>document.querySelector(s);
 const app=$('#app');
 const KEY='mesa-datos-v1';
 const COLORS=['Rojo','Azul','Turquesa','Naranja','Violeta','Rosa','Dorado','Pizarra'];
+const HEXOK=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h)?h:undefined;
 const CHIPHEX=['#D03A3A','#2F6FE0','#0B8A96','#C25F00','#8A59E0','#CC3A94','#94750F','#5F6F86'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>n<10?'0'+n:''+n;
@@ -382,9 +385,9 @@ function vacio(){return {v:1,players:[],
   copia:0};}
 function limpia(x){
   const o=vacio();if(!x||typeof x!=='object')return o;
-  if(Array.isArray(x.players))o.players=x.players.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({id:p.id,name:p.name.slice(0,24),color:Number.isInteger(p.color)?p.color:7,createdAt:Number(p.createdAt)||0}));
+  if(Array.isArray(x.players))o.players=x.players.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({id:p.id,name:p.name.slice(0,24),color:Number.isInteger(p.color)?p.color:7,hex:HEXOK(p.hex),createdAt:Number(p.createdAt)||0}));
   ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{const v=x[k];if(v&&typeof v==='object'){o[k].games=Array.isArray(v.games)?v.games.filter(g=>g&&g.id):[];o[k].live=v.live&&typeof v.live==='object'?v.live:null;}});
-  o.dardos.col=x.dardos&&x.dardos.col&&typeof x.dardos.col==='object'?x.dardos.col:{};
+  o.dardos.col={};if(x.dardos&&x.dardos.col&&typeof x.dardos.col==='object')Object.keys(x.dardos.col).forEach(k=>{const v=x.dardos.col[k];if(Number.isInteger(v)||HEXOK(v))o.dardos.col[k]=v;});
   o.catan.pref=x.catan&&x.catan.pref&&typeof x.catan.pref==='object'?x.catan.pref:{};
   o.mus.cards=x.mus&&x.mus.cards&&typeof x.mus.cards==='object'?x.mus.cards:{};
   o.mus.presets=x.mus&&Array.isArray(x.mus.presets)?x.mus.presets.filter(q=>q&&q.id&&Array.isArray(q.a)&&Array.isArray(q.b)).map(q=>({id:q.id,name:String(q.name||'').slice(0,24),a:q.a.slice(0,2),b:q.b.slice(0,2)})):[];
@@ -408,15 +411,18 @@ idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuent
 /* ---------- jugadores ---------- */
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
+const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
+const dHex=p=>{const dc=p&&D.dardos.col&&D.dardos.col[p.id];return HEXOK(dc)||(Number.isInteger(dc)?CHIPHEX[dc]:pHex(p));};
+function leeHex(cur){const r=prompt('Código hexadecimal del color (ej. #1E90FF)',cur||'#');if(r==null)return null;let h=r.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(h)){toast('Código no válido. Usa 6 cifras, como #1E90FF.');return null;}return '#'+h.toUpperCase();}
 const colorIdx=p=>{const c=p&&p.color;return Number.isInteger(c)&&c>=0&&c<8?c:7;};
-function chip(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:var(--c'+colorIdx(p)+');--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
-function diana(p,s){s=s||32;const dc=p&&D.dardos.col&&D.dardos.col[p.id],c=CHIPHEX[Number.isInteger(dc)?dc:colorIdx(p)],l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
+function chip(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:'+pHex(p)+';--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
+function diana(p,s){s=s||32;const c=dHex(p),l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   let h='<circle r="100" fill="#1E1E1E"/>';
   SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0;
     h+='<path d="'+sect(RB.ob,RB.ti,a0,a1)+'" fill="'+(ev?'#EFE6C8':'#2A2A2A')+'"/><path d="'+sect(RB.ti,RB.to,a0,a1)+'" fill="'+(ev?'#14A04A':'#E3262B')+'"/><path d="'+sect(RB.to,RB.di,a0,a1)+'" fill="'+(ev?'#EFE6C8':'#2A2A2A')+'"/><path d="'+sect(RB.di,RB.dO,a0,a1)+'" fill="'+(ev?'#14A04A':'#E3262B')+'"/>';});
   h+='<circle r="'+RB.dO+'" fill="none" stroke="#9A9A9A" stroke-width="1.5"/><circle r="42" fill="#fff" stroke="'+c+'" stroke-width="8"/><text y="4" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="62" fill="'+c+'">'+l+'</text>';
   return '<svg class="dic" width="'+s+'" height="'+s+'" viewBox="-101 -101 202 202" aria-hidden="true">'+h+'</svg>';}
-const PALOS={oros:'#C99A06',copas:'#C8312F',espadas:'#2F63C8',bastos:'#2E8A3E'},FIGS=[['12','Rey'],['11','Caballo'],['10','Sota'],['1','As']];
+const PALOS={oros:'#C99A06',copas:'#C8312F',espadas:'#2F63C8',bastos:'#2E8A3E'},FIGS=[['1','As'],['2','Dos'],['3','Tres'],['4','Cuatro'],['5','Cinco'],['6','Seis'],['7','Siete'],['8','Ocho'],['9','Nueve'],['10','Sota'],['11','Caballo'],['12','Rey']];
 const CARTAS=[].concat(...Object.keys(PALOS).map(pl=>FIGS.map(f=>f[0]+'-'+pl)));
 function cartaDe(id){D.mus.cards=D.mus.cards||{};if(D.mus.cards[id])return D.mus.cards[id];if(norm(pName(id))==='javi')return '12-bastos';let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return ['1-oros','1-copas','1-espadas','1-bastos'][h%4];}
 function cartaNom(k){const [n,pl]=k.split('-');return (FIGS.find(f=>f[0]===n)||[0,n])[1]+' de '+pl;}
@@ -438,7 +444,29 @@ function figuraSVG(n,pl){const w=CREMA,bg=PFONDO[pl],red=pl==='oros'||pl==='copa
   if(n==='10')return '<path d="M13 42.5l2.2-12.6q4.8-4 9.6 0L27 42.5z" fill="'+w+'"/><path d="M14.6 39q5.4 2.6 10.8 0" stroke="'+bg+'" stroke-width="1.2" fill="none"/><path d="M16.4 42l-1 9.4M23.6 42l1 9.4" stroke="'+w+'" stroke-width="3" stroke-linecap="round"/><path d="M13 52h4.4M22.6 52H27" stroke="'+w+'" stroke-width="2.2" stroke-linecap="round"/>'+
     '<circle cx="20" cy="24" r="4.8" fill="'+w+'"/><path d="M14.4 21.2q5.6-7.4 11.2 0z" fill="'+w+'"/><path d="M24.4 17.4q5-5 7.4-2" stroke="'+w+'" stroke-width="1.6" fill="none"/>'+
     paloSVG(pl,28.4,red?30:28,red?.66:.82,red?0:15);
-  return paloSVG(pl,20,30,red?2:1.75,0);}
+  if(n==='1')return asSVG(pl);return pipsSVG(+n,pl);}
+function asSVG(pl){const w=CREMA,bg=PFONDO[pl];
+  if(pl==='oros'){let r='';for(let i=0;i<16;i++){const a=i*22.5*Math.PI/180,b=(i*22.5+11.25)*Math.PI/180,a2=(i*22.5-11.25)*Math.PI/180;
+      r+='M'+(20+11*Math.sin(a2)).toFixed(2)+' '+(28-11*Math.cos(a2)).toFixed(2)+'L'+(20+14.6*Math.sin(a)).toFixed(2)+' '+(28-14.6*Math.cos(a)).toFixed(2)+'L'+(20+11*Math.sin(b)).toFixed(2)+' '+(28-11*Math.cos(b)).toFixed(2)+'z';}
+    return '<path d="'+r+'" fill="'+w+'"/><circle cx="20" cy="28" r="11.4" fill="'+w+'"/><circle cx="20" cy="28" r="9.4" fill="none" stroke="'+bg+'" stroke-width="1"/><circle cx="20" cy="28" r="7.2" fill="none" stroke="'+bg+'" stroke-width=".5" stroke-dasharray="1 1.1"/>'+
+      '<path d="M16.2 25.6q1.3-1 2.6 0M21.2 25.6q1.3-1 2.6 0" stroke="'+bg+'" stroke-width=".9" fill="none" stroke-linecap="round"/><circle cx="17.5" cy="26.8" r=".8" fill="'+bg+'"/><circle cx="22.5" cy="26.8" r=".8" fill="'+bg+'"/><path d="M20 27v2.8l-.9.5" stroke="'+bg+'" stroke-width=".7" fill="none" stroke-linecap="round"/><path d="M17.4 31.4q2.6 1.9 5.2 0" stroke="'+bg+'" stroke-width=".9" fill="none" stroke-linecap="round"/>';}
+  if(pl==='copas')return '<circle cx="20" cy="8.6" r="1.7" fill="'+w+'"/><path d="M14.2 15.4q.6-5.6 5.8-5.8 5.2.2 5.8 5.8z" fill="'+w+'"/><path d="M16.4 13.6q3.6-1.6 7.2 0" stroke="'+bg+'" stroke-width=".6" fill="none"/>'+
+    '<rect x="11.4" y="15.6" width="17.2" height="2.6" rx="1.3" fill="'+w+'"/><path d="M12.4 19h15.2c0 7.8-3.4 11.4-7.6 12-4.2-.6-7.6-4.2-7.6-12z" fill="'+w+'"/>'+
+    '<path d="M13.6 21.4h12.8M14.6 24.4q5.4 2.2 10.8 0" stroke="'+bg+'" stroke-width=".7" fill="none"/><path d="M17 26.6l1 2.4M20 27.4v2.6M23 26.6l-1 2.4" stroke="'+bg+'" stroke-width=".6"/>'+
+    '<ellipse cx="20" cy="32.6" rx="2.8" ry="1.6" fill="'+w+'"/><rect x="18.7" y="33.6" width="2.6" height="6.2" fill="'+w+'"/><ellipse cx="20" cy="38" rx="2" ry="1" fill="'+w+'"/>'+
+    '<path d="M14.2 45.4q.6-5.6 5.8-5.8 5.2.2 5.8 5.8z" fill="'+w+'"/><rect x="11.8" y="45" width="16.4" height="3" rx="1" fill="'+w+'"/><path d="M15.6 43.8q4.4-1.8 8.8 0" stroke="'+bg+'" stroke-width=".6" fill="none"/>';
+  if(pl==='espadas')return '<path d="M20 4.6l2.4 5.6v24.6h-4.8V10.2z" fill="'+w+'"/><path d="M20 9.4v24.6" stroke="'+bg+'" stroke-width=".7"/>'+
+    '<path d="M10.4 35.4q0-1.6 1.6-1.6h16q1.6 0 1.6 1.6t-1.6 1.6h-16q-1.6 0-1.6-1.6z" fill="'+w+'"/><path d="M11.4 35.2q-3 .8-2.4 3.6t3.2 2" stroke="'+w+'" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M28.6 35.2q3 .8 2.4 3.6t-3.2 2" stroke="'+w+'" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="20" cy="35.4" r="1.1" fill="'+bg+'"/><rect x="18.4" y="37" width="3.2" height="7.6" rx=".8" fill="'+w+'"/><path d="M18.4 39h3.2M18.4 41h3.2M18.4 43h3.2" stroke="'+bg+'" stroke-width=".5"/><circle cx="20" cy="47.4" r="2.8" fill="'+w+'"/><circle cx="20" cy="47.4" r="1" fill="'+bg+'"/>';
+  return '<g transform="rotate(-22 20 28)"><path d="M17.2 50.4L17.6 16C17.8 8 22.2 8 22.4 16L23 50.4q-2.9 1.6-5.8 0z" fill="'+w+'"/>'+
+    '<path d="M17.8 20.4l-4.6-2.4q-1.4-.4-.8 1l4.8 3.6zM22.6 27.4l4.6-2.4q1.4-.4.8 1l-4.8 3.6zM17.8 34.6l-4-1.6q-1.2-.2-.6 1l4.4 2.8zM22.8 41l3.6-1.4q1.2-.2.6 1l-4 2.4z" fill="'+w+'"/>'+
+    '<path d="M12.6 17.6q-1.6-2.6.6-3.4M27.6 24.6q1.8-2.4-.4-3.4" stroke="'+w+'" stroke-width="1.1" fill="none" stroke-linecap="round"/>'+
+    '<ellipse cx="19.8" cy="14.4" rx=".9" ry="1.3" fill="'+bg+'"/><ellipse cx="20.4" cy="24" rx=".8" ry="1.2" fill="'+bg+'"/><ellipse cx="19.9" cy="31" rx=".8" ry="1.2" fill="'+bg+'"/><ellipse cx="20.3" cy="38.6" rx=".8" ry="1.2" fill="'+bg+'"/><path d="M18 46.6h4.8" stroke="'+bg+'" stroke-width=".6"/></g>';}
+const CPIPS={2:[[20,17],[20,41]],3:[[20,13],[20,29],[20,45]],4:[[13,17],[27,17],[13,41],[27,41]],5:[[13,15],[27,15],[20,29],[13,43],[27,43]],
+  6:[[13,14],[27,14],[13,29],[27,29],[13,44],[27,44]],7:[[13,13],[27,13],[20,21],[13,29],[27,29],[13,44],[27,44]],
+  8:[[13,12.5],[27,12.5],[13,24],[27,24],[13,35],[27,35],[13,46],[27,46]],9:[[13,12.5],[27,12.5],[13,24],[27,24],[20,29.5],[13,35],[27,35],[13,46],[27,46]]};
+function pipsSVG(n,pl){const red=pl==='oros'||pl==='copas',k=red?(n>7?.56:.64):(n>7?.38:n>5?.44:.52);return CPIPS[n].map(([x,y])=>paloSVG(pl,x,y,pl==='bastos'?k*1.2:k,0)).join('');}
+
 function cartaSVG(k,s){s=s||34;const [n,pl]=k.split('-'),bg=PFONDO[pl]||'#333';
   return '<svg class="carta" width="'+Math.round(s*.72)+'" height="'+s+'" viewBox="0 0 40 56" aria-hidden="true"><rect x=".5" y=".5" width="39" height="55" rx="5" fill="'+bg+'"/><rect x="2.6" y="2.6" width="34.8" height="50.8" rx="3.4" fill="none" stroke="#0003" stroke-width="1"/>'+
     (n==='1'?'':'<text x="4.6" y="10.6" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="7.6" fill="'+CREMA+'">'+n+'</text>')+figuraSVG(n,pl)+'</svg>';}
@@ -579,17 +607,18 @@ function usos(id){
   return n;
 }
 VIEWS.amigos=()=>{
-  const sw=(sel,act,pid)=>'<div class="sw-row" role="group" aria-label="Color">'+COLORS.map((n,i)=>'<button type="button" class="sw" style="--c:var(--c'+i+')" data-act="'+act+'" data-i="'+i+'"'+(pid?' data-pid="'+esc(pid)+'"':'')+' aria-pressed="'+(sel===i)+'" aria-label="'+n+'"></button>').join('')+'</div>';
-  const add='<form class="card" data-form="amigo"><h3>Añadir amigo</h3><p class="campo">Nombre</p><input id="np-name" type="text" maxlength="24" autocomplete="off" value="'+esc(UI.np.name)+'"><p class="campo">Ficha</p>'+sw(UI.np.color,'np-color')+'<div style="margin-top:16px"><button class="btn full" type="submit">Añadir</button></div></form>';
+  const mas=(hex,act,pid)=>'<button type="button" class="sw sw-mas'+(hex?' on':'')+'" style="--c:'+(hex||'#fff')+'" data-act="'+act+'"'+(pid?' data-pid="'+esc(pid)+'"':'')+' aria-pressed="'+!!hex+'" aria-label="Otro color (código hexadecimal)">'+(hex?'':'+')+'</button>';
+  const sw=(sel,act,pid,hex)=>'<div class="sw-row" role="group" aria-label="Color">'+COLORS.map((n,i)=>'<button type="button" class="sw" style="--c:var(--c'+i+')" data-act="'+act+'" data-i="'+i+'"'+(pid?' data-pid="'+esc(pid)+'"':'')+' aria-pressed="'+(!hex&&sel===i)+'" aria-label="'+n+'"></button>').join('')+mas(hex,act+'-hex',pid)+'</div>';
+  const add='<form class="card" data-form="amigo"><h3>Añadir amigo</h3><p class="campo">Nombre</p><input id="np-name" type="text" maxlength="24" autocomplete="off" value="'+esc(UI.np.name)+'"><p class="campo">Ficha</p>'+sw(UI.np.color,'np-color',null,UI.np.hex)+'<div style="margin-top:16px"><button class="btn full" type="submit">Añadir</button></div></form>';
   UI.amOpen=UI.amOpen||null;
-  const csw=(id,cur,act,opts)=>'<div class="sw-row" role="group">'+opts.map(([k,hex,lab])=>'<button type="button" class="sw" style="--c:'+hex+'" data-act="'+act+'" data-pid="'+esc(id)+'" data-v="'+k+'" aria-pressed="'+(cur===k)+'" aria-label="'+lab+'"></button>').join('')+'</div>';
+  const csw=(id,cur,act,opts,hx)=>'<div class="sw-row" role="group">'+opts.map(([k,hex,lab])=>'<button type="button" class="sw" style="--c:'+hex+'" data-act="'+act+'" data-pid="'+esc(id)+'" data-v="'+k+'" aria-pressed="'+(cur===k)+'" aria-label="'+lab+'"></button>').join('')+(hx!==undefined?mas(hx,act+'-hex',id):'')+'</div>';
   const list=D.players.length?'<div class="card flush lista" data-buscable="am">'+buscaH('am','Buscar amigo…')+D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>{
     const n=usos(p.id),op=UI.amOpen===p.id,dc=D.dardos.col[p.id];
     const ic='<span class="am-ics">'+chip(p,26)+diana(p,26)+carta(p,28)+ciudad(caLast(p.id),26)+'</span>';
     return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="am-open" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'"><b style="flex:1;text-align:left">'+esc(p.name)+'</b>'+ic+'<span class="flecha">▾</span></button>'+
       (op?'<div class="am-body"><p class="campo">Nombre</p><input type="text" maxlength="24" data-rename="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="Nombre">'+
-        '<p class="campo">♠️ Póker · ficha</p><div class="am-ed">'+chip(p,38)+sw(colorIdx(p),'p-color',p.id)+'</div>'+
-        '<p class="campo">🎯 Dardos · diana</p><div class="am-ed">'+diana(p,38)+csw(p.id,Number.isInteger(dc)?String(dc):String(colorIdx(p)),'am-dcol',COLORS.map((c,i)=>[String(i),'var(--c'+i+')',c]))+'</div>'+
+        '<p class="campo">♠️ Póker · ficha</p><div class="am-ed">'+chip(p,38)+sw(colorIdx(p),'p-color',p.id,HEXOK(p.hex))+'</div>'+
+        '<p class="campo">🎯 Dardos · diana</p><div class="am-ed">'+diana(p,38)+csw(p.id,HEXOK(dc)?'':Number.isInteger(dc)?String(dc):HEXOK(p.hex)?'':String(colorIdx(p)),'am-dcol',COLORS.map((c,i)=>[String(i),'var(--c'+i+')',c]),HEXOK(dc)||(dc==null&&HEXOK(p.hex)))+'</div>'+
         '<p class="campo">Mus · carta</p><div class="am-ed"><button type="button" class="cbtn" data-act="mu-carta" data-pid="'+esc(p.id)+'">'+carta(p,48)+'</button><span class="ayuda">'+cartaNom(cartaDe(p.id))+' · toca para cambiar</span></div>'+
         '<p class="campo">Catan · ciudad</p><div class="am-ed">'+ciudad(caLast(p.id),38)+csw(p.id,caLast(p.id),'am-ccol',CACOL.map(([k,h])=>[k,h,k]))+'</div>'+
         '<div style="margin-top:14px;text-align:right">'+(n?'<span class="ayuda">'+plural(n,'registro','registros')+'</span>':'<button type="button" class="link rojo" data-act="delp" data-pid="'+esc(p.id)+'">Borrar</button>')+'</div></div>':'')+'</article>';
@@ -785,11 +814,11 @@ function dPlay(){
       '<div class="fila" style="margin-top:14px"><button type="button" class="btn dark" data-act="dd-save">Guardar partida</button><button type="button" class="btn sm" data-act="dd-edit" data-i="'+(g.turns.length-1)+'">Editar último turno</button></div></div>';
   }else if(hold){
     const hp=P(hold.p);
-    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+colorIdx(hp)+')">'+diana(hp,46)+'<div><div class="lab">Turno terminado</div><div class="nm">'+esc(pName(hold.p))+'</div></div><div><div class="lab" style="text-align:right">Le quedan</div><div class="rem">'+hold.after+'</div></div></div>'+
+    top='<div class="turn" style="box-shadow:inset 6px 0 0 '+dHex(hp)+'">'+diana(hp,46)+'<div><div class="lab">Turno terminado</div><div class="nm">'+esc(pName(hold.p))+'</div></div><div><div class="lab" style="text-align:right">Le quedan</div><div class="rem">'+hold.after+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>'<div class="slot'+(hold.d[i]?' on':'')+'">'+(hold.d[i]?esc(lab(hold.d[i])):'·')+'</div>').join('')+'<div class="slot tot'+(hold.bust?' bust':'')+'">'+(hold.bust?'Bust':hold.sum)+'</div></div>'+
       '<p class="ayuda">'+(hold.bust?bustWhy(hold,g)+' El turno no cuenta. ':'')+(c.rebutting?'Rebuttal de <b>':'Ahora tira <b>')+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
   }else{
-    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+diana(cp,46)+'<div><div class="lab">'+(c.rebutting?'Rebuttal':'Tira')+'</div><div class="nm">'+esc(pName(c.cur))+'</div>'+(g.dout?'<span class="badge">Cierre con doble</span> ':'')+(g.rebut&&!c.rebutting?'<span class="badge">Rebuttal</span>':'')+'</div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
+    top='<div class="turn" style="box-shadow:inset 6px 0 0 '+dHex(cp)+'">'+diana(cp,46)+'<div><div class="lab">'+(c.rebutting?'Rebuttal':'Tira')+'</div><div class="nm">'+esc(pName(c.cur))+'</div>'+(g.dout?'<span class="badge">Cierre con doble</span> ':'')+(g.rebut&&!c.rebutting?'<span class="badge">Rebuttal</span>':'')+'</div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>darts[i]?'<button type="button" class="slot on" data-act="dd-edit" data-i="'+(g.turns.length-1)+'" data-j="'+i+'" aria-label="Cambiar dardo '+(i+1)+'">'+esc(lab(darts[i]))+'</button>':'<div class="slot">·</div>').join('')+'<div class="slot tot">'+darts.reduce((a,d)=>a+val(d),0)+'</div></div>'+
       (co?'<div class="cobox" role="status"><span class="lab">🎯 ¡Puedes cerrar '+rem+'!<small>'+(co.length===1?'Con un solo dardo':'En '+co.length+' dardos')+(g.dout?', acabando en doble':'')+'. Sus números salen en amarillo en la diana.</small></span><div class="cochips">'+co.map((d,i)=>'<span class="cochip'+(i?'':' first')+'"><small>'+(i+1)+'º</small>'+esc(lab(d))+'</span>').join('<b>→</b>')+'</div></div>'
         :(g.dout&&rem===1?'':(rem<=(g.dout?170:180)?'<p class="nocierre">Con '+plural(left,'dardo','dardos')+' no se puede cerrar '+rem+(g.dout?' acabando en doble':'')+'. Deja un número que puedas cerrar.</p>':'')));
@@ -846,7 +875,7 @@ function dJugadores(){
       bd='<div class="pl-body"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start"><dl style="flex:1">'+
       row('Victorias',s.wins+' de '+s.games+' · '+Math.round(s.wins/s.games*100)+'%')+(s.ties?row('Empates',s.ties):'')+row('Media (3 dardos)',nf1.format(s.avg))+row('Mejor turno',s.best)+
       row('180 / 140+ / 100+',s.t180+' · '+s.t140+' · '+s.t100)+row('Mejor checkout',s.hiCo||'—')+row('Partida más corta',s.bestLeg?plural(s.bestLeg,'dardo','dardos'):'—')+row('Dobles · triples',s.dbl+' · '+s.tri)+row('Dardos tirados',s.darts)+'</dl>'+
-      '<svg class="heat board" viewBox="-101 -101 202 202" role="img" aria-label="Dónde más da '+esc(p.name)+'">'+boardSVG({heat:s.heat,hmax,color:CHIPHEX[colorIdx(p)]})+'</svg></div><p class="ayuda" style="margin-top:6px">La diana pequeña muestra dónde más da: cuanto más intenso, más dardos.</p></div>';}
+      '<svg class="heat board" viewBox="-101 -101 202 202" role="img" aria-label="Dónde más da '+esc(p.name)+'">'+boardSVG({heat:s.heat,hmax,color:dHex(p)})+'</svg></div><p class="ayuda" style="margin-top:6px">La diana pequeña muestra dónde más da: cuanto más intenso, más dardos.</p></div>';}
     return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable" data-act="dd-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+diana(p,36)+'<span>'+esc(p.name)+'<small class="muted" style="display:block;font-size:13px">'+plural(s.games,'partida','partidas')+' · '+plural(s.wins,'victoria','victorias')+(s.ties?' · '+plural(s.ties,'empate','empates'):'')+' · media '+nf1.format(s.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';
   }).join('')+'</div></div>';
 }
@@ -1156,7 +1185,7 @@ function lineChart(series,labels,fmt,zero){
   return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img">'+grid+xl+lines+'</svg>';
 }
 function niceStep(x){const pw=Math.pow(10,Math.floor(Math.log10(x||1))),f=x/pw;return (f<=1?1:f<=2?2:f<=5?5:10)*pw;}
-function leyenda(ps){return '<div class="leyenda">'+ps.map(p=>'<span><i style="background:'+CHIPHEX[colorIdx(p)]+'"></i>'+esc(p.name)+'</span>').join('')+'</div>';}
+function leyenda(ps){return '<div class="leyenda">'+ps.map(p=>'<span><i style="background:'+dHex(p)+'"></i>'+esc(p.name)+'</span>').join('')+'</div>';}
 function pkResumen(){
   const all=sorted();
   if(!all.length)return vacioH('♠️','Apunta lo que ha ganado o perdido cada uno y aquí verás quién manda en la mesa.','<a class="btn" href="#/poker/partidas">Apuntar una noche</a>');
@@ -1602,7 +1631,10 @@ app.addEventListener('click',e=>{
   if(PICKS[a]&&UI.busca)UI.busca[a]='';
   switch(a){
     /* amigos y datos */
-    case 'np-color':UI.np.color=+t.dataset.i;render();break;
+    case 'np-color':UI.np.color=+t.dataset.i;UI.np.hex=null;render();break;
+    case 'np-color-hex':{const h=leeHex(UI.np.hex);if(h){UI.np.hex=h;render();}break;}
+    case 'p-color-hex':{const p=P(pid);const h=p&&leeHex(p.hex||pHex(p));if(h){p.hex=h;save();render();}break;}
+    case 'am-dcol-hex':{const p=P(pid);const h=p&&leeHex(dHex(p));if(h){D.dardos.col[pid]=h;save();render();}break;}
     case 'quick-add':{const f=t.dataset.for,name=(UI.busca[f]||'').trim().slice(0,24);if(!name)break;
       let p=D.players.find(q=>norm(q.name)===norm(name));
       if(!p){const used=D.players.map(colorIdx);let col=0;for(let i=0;i<8;i++)if(!used.includes(i)){col=i;break;}p={id:uid(),name,color:col,createdAt:Date.now()};D.players.push(p);save();toast(name+' añadido a tus amigos.');}
@@ -1610,7 +1642,7 @@ app.addEventListener('click',e=>{
     case 'am-open':UI.amOpen=UI.amOpen===pid?null:pid;render();break;
     case 'am-dcol':D.dardos.col[pid]=+t.dataset.v;save();render();break;
     case 'am-ccol':D.catan.pref[pid]=t.dataset.v;save();render();break;
-    case 'p-color':{const p=P(pid);if(p){p.color=+t.dataset.i;save();render();}break;}
+    case 'p-color':{const p=P(pid);if(p){p.color=+t.dataset.i;delete p.hex;save();render();}break;}
     case 'delp':if(confirm('¿Borrar a '+pName(pid)+'?')){D.players=D.players.filter(p=>p.id!==pid);save();render();}break;
     case 'exportar':exportar();break;
     case 'importar':$('#archivo').click();break;
@@ -1703,7 +1735,7 @@ app.addEventListener('click',e=>{
       const mine=g.a.ids.includes(se.mano)?g.a.ids:g.b.ids,oth=mine===g.a.ids?g.b.ids:g.a.ids;
       g.seats=[se.mano,se.der,mine.find(x=>x!==se.mano),oth.find(x=>x!==se.der)];g.mano=0;g.manos=0;delete g.sent;g.sentar=false;save();flash('🤐 Corrido sin señas');render();break;}
     case 'mu-carta':{closeModal();const cur=cartaDe(pid),m=document.createElement('div');m.id='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
-      m.innerHTML='<div class="m-box"><h3>Carta de '+esc(pName(pid))+'</h3><div class="cartas">'+CARTAS.map(k=>'<button type="button" data-k="'+k+'" aria-pressed="'+(k===cur)+'" aria-label="'+cartaNom(k)+'">'+cartaSVG(k,52)+'<small>'+cartaNom(k).replace(' de ','<br>')+'</small></button>').join('')+'</div><div class="fila"><button type="button" class="btn sm" data-k="">Cerrar</button></div></div>';
+      m.innerHTML='<div class="m-box"><h3>Carta de '+esc(pName(pid))+'</h3><div class="cartas">'+CARTAS.map(k=>'<button type="button" data-k="'+k+'" aria-pressed="'+(k===cur)+'" aria-label="'+cartaNom(k)+'">'+cartaSVG(k,50)+'<small>'+cartaNom(k).split(' de ')[0]+'</small></button>').join('')+'</div><div class="fila"><button type="button" class="btn sm" data-k="">Cerrar</button></div></div>';
       m.addEventListener('click',e=>{if(e.target===m){closeModal();return;}const b2=e.target.closest('[data-k]');if(!b2)return;if(b2.dataset.k){D.mus.cards=D.mus.cards||{};D.mus.cards[pid]=b2.dataset.k;save();}closeModal();render();});
       document.body.appendChild(m);break;}
     case 'mu-swap':{const s=UI.mus,inA=s.a.includes(pid),me=inA?s.a:s.b,ot=inA?s.b:s.a,i=me.indexOf(pid),o=ot[0];me[i]=o;ot[0]=pid;render();break;}
@@ -1781,7 +1813,7 @@ app.addEventListener('submit',e=>{
     const name=UI.np.name.trim().slice(0,24);
     if(!name){toast('Escribe un nombre.',true);return;}
     if(D.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast('Ya hay alguien con ese nombre.',true);return;}
-    D.players.push({id:uid(),name,color:UI.np.color,createdAt:Date.now()});UI.np={name:'',color:(UI.np.color+1)%8};save();toast(name+' añadido.');render();
+    D.players.push(Object.assign({id:uid(),name,color:UI.np.color,createdAt:Date.now()},UI.np.hex?{hex:UI.np.hex}:{}));UI.np={name:'',color:(UI.np.color+1)%8};save();toast(name+' añadido.');render();
     const i=$('#np-name');if(i)i.focus();
   }else if(f==='pk')pkSave();
   else if(f==='pkpay'){
