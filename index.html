@@ -440,6 +440,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
+const APPV='39';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -840,6 +841,7 @@ VIEWS.datos=()=>{
   return {html:header('Tus datos')+'<main>'+
     (IOS&&!APP?'<div class="instala"><b>Ponla en tu pantalla de inicio</b>En Safari toca Compartir ⬆️ y luego «Añadir a pantalla de inicio». Ojo: la app de la pantalla de inicio guarda sus datos aparte de Safari. Si ya apuntaste algo aquí, exporta una copia y cárgala en la app.</div>':'')+
     '<div class="card"><h3>En este móvil</h3><p class="ayuda" style="margin-top:6px">Todo se guarda solo en este móvil (dos veces, por seguridad). Nadie más lo ve. Para pasárselo a un amigo o cambiar de móvil, exporta una copia y que la cargue en su app.</p>'+
+    '<p class="ayuda" style="margin-top:10px">Versión '+APPV+'</p>'+
     '<p class="campo">'+plural(D.players.length,'amigo','amigos')+' · '+plural(D.poker.sessions.length,'noche de póker','noches de póker')+' · '+plural(D.dardos.games.length,'partida de dardos','partidas de dardos')+'</p>'+
     '<p class="ayuda">'+(dias==null?'Todavía no has guardado ninguna copia.':'Última copia: hace '+plural(dias,'día','días')+'.')+'</p>'+
     '<div style="display:grid;gap:12px;margin-top:14px"><button class="btn full" data-act="exportar"'+(n?'':' disabled')+'>⬇️ Exportar copia</button><button class="btn sec full" data-act="importar">⬆️ Cargar copia</button></div>'+
