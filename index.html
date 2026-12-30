@@ -95,6 +95,15 @@ input:focus{border-color:var(--felt);outline:none}
 .lista>*+*{border-top:1px solid var(--line)}
 .item{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .item .r{margin-left:auto;text-align:right}
+.bwrap{position:relative}
+.drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:2px solid var(--line);border-radius:18px;box-shadow:0 12px 30px #0002;max-height:310px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch}
+.drop[hidden]{display:none}
+.drop-i{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 10px;border-radius:12px;text-align:left;font-weight:800;font-size:17px;width:100%}
+.drop-i[hidden]{display:none}
+.drop-i span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drop-i small{font-size:12px;color:var(--soft);font-weight:700}
+.drop-i:active,.drop-i:focus-visible{background:var(--paper)}
+.drop-i.nuevo{color:var(--felt);border-top:1px solid var(--line);border-radius:0 0 12px 12px}
 .buscador{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .buscador input{flex:1;min-width:160px;-webkit-appearance:none;appearance:none;min-height:50px;border:2px solid transparent;border-radius:999px;padding:10px 18px 10px 46px;font-size:17px;font-weight:600;color:var(--ink);box-shadow:0 2px 0 var(--line),inset 0 0 0 1px var(--line);transition:box-shadow .15s,border-color .15s;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235E6B64' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 17px 50%/19px no-repeat}
 .buscador input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px #F2B13440}
@@ -404,20 +413,25 @@ function freqFor(act){
   return f;
 }
 function pickH(sel,act,icon){
-  const f=freqFor(act),ps=D.players.slice().sort((a,b)=>(sel.includes(b.id)-sel.includes(a.id))||((f[b.id]||0)-(f[a.id]||0))||a.name.localeCompare(b.name,'es'));
-  const top=new Set(ps.filter(p=>!sel.includes(p.id)).slice(0,6).map(p=>p.id));
-  return '<div data-buscable="'+act+'">'+buscaH(act,'Buscar o añadir amigo…',act)+
-    '<div class="fila" role="group" aria-label="Jugadores" style="margin-top:10px">'+ps.map(p=>'<button type="button" class="op pj" data-n="'+esc(norm(p.name))+'"'+(top.has(p.id)?' data-top="1"':'')+' data-act="'+act+'" data-pid="'+esc(p.id)+'" aria-pressed="'+sel.includes(p.id)+'">'+(icon?icon(p.id):chip(p,34))+esc(p.name)+(sel.includes(p.id)?' ✓':'')+'</button>').join('')+'</div>'+
-    (D.players.length?'':'<p class="ayuda" style="margin-top:8px">Escribe un nombre arriba para añadir a tu primer amigo.</p>')+'</div>';
+  const f=freqFor(act),ic=id=>icon?icon(id):chip(P(id),30);
+  const ps=D.players.filter(p=>!sel.includes(p.id)).sort((a,b)=>((f[b.id]||0)-(f[a.id]||0))||a.name.localeCompare(b.name,'es'));
+  const top=new Set(ps.slice(0,6).map(p=>p.id));
+  return '<div data-buscable="'+act+'" class="picker"><div class="bwrap">'+buscaH(act,'Buscar o añadir amigo…')+
+    '<div class="drop" role="listbox" hidden>'+ps.map(p=>'<button type="button" role="option" class="drop-i" data-n="'+esc(norm(p.name))+'"'+(top.has(p.id)?' data-top="1"':'')+' data-act="'+act+'" data-pid="'+esc(p.id)+'">'+ic(p.id)+'<span>'+esc(p.name)+'</span>'+(f[p.id]?'<small>'+plural(f[p.id],'partida','partidas')+'</small>':'')+'</button>').join('')+
+    '<button type="button" class="drop-i nuevo" data-act="quick-add" data-for="'+act+'" hidden></button></div></div>'+
+    (sel.length?'<div class="fila" role="group" aria-label="Elegidos" style="margin-top:10px">'+sel.filter(P).map(id=>'<button type="button" class="op pj" data-act="'+act+'" data-pid="'+esc(id)+'" aria-pressed="true" aria-label="Quitar a '+esc(pName(id))+'">'+ic(id)+esc(pName(id))+' ✕</button>').join('')+'</div>':'')+'</div>';
 }
 function aplicaBusca(inp){
   const box=inp.closest('[data-buscable]');if(!box)return;
   const q=norm(inp.value);UI.busca=UI.busca||{};UI.busca[inp.dataset.busca]=inp.value;
   let exact=false;
   const pick=!!box.querySelector('.nuevo'),foc=UI.bfoc===inp.dataset.busca;
-  box.querySelectorAll('[data-n]').forEach(el=>{const n=el.dataset.n;if(n===q)exact=true;el.hidden=q?!n.includes(q):(pick&&el.getAttribute('aria-pressed')!=='true'&&!(foc&&el.dataset.top));});
+  let vis=0;
+  box.querySelectorAll('[data-n]').forEach(el=>{const n=el.dataset.n;if(n===q)exact=true;el.hidden=pick?(q?!n.includes(q):!el.dataset.top):(!!q&&!n.includes(q));if(!el.hidden)vis++;});
+  if(pick&&q)D.players.forEach(p=>{if(norm(p.name)===q)exact=true;});
   const add=box.querySelector('.nuevo');
   if(add){add.hidden=!q||exact;add.textContent='+ Añadir «'+inp.value.trim().slice(0,24)+'»';}
+  const dr=box.querySelector('.drop');if(dr)dr.hidden=!(foc||q)||(!vis&&(!add||add.hidden));
 }
 function aplicaBuscas(){document.querySelectorAll('[data-busca]').forEach(aplicaBusca);}
 const PICKS={'mu-pick':()=>UI.mus.ids,'ca-pick':()=>UI.ca.ids,'dd-pick':()=>UI.dd.ids,'mc-pick':()=>UI.mc.ids,'ch-pick':()=>UI.ch.ids,'az-pick':()=>UI.az.sel,'pk-pick':()=>UI.pk.draft&&UI.pk.draft.sel};
