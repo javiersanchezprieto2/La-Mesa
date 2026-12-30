@@ -496,7 +496,7 @@ function freqFor(act){
 function pickH(sel,act,icon){
   const f=freqFor(act),ic=id=>icon?icon(id):chip(P(id),30);
   const ps=D.players.filter(p=>!sel.includes(p.id)).sort((a,b)=>((f[b.id]||0)-(f[a.id]||0))||a.name.localeCompare(b.name,'es'));
-  const top=new Set(ps.slice(0,6).map(p=>p.id));
+  const top=new Set(ps.map(p=>p.id));
   return '<div data-buscable="'+act+'" class="picker"><div class="bwrap">'+buscaH(act,'Buscar o añadir amigo…')+
     '<div class="drop" role="listbox" hidden>'+ps.map(p=>'<button type="button" role="option" class="drop-i" data-n="'+esc(norm(p.name))+'"'+(top.has(p.id)?' data-top="1"':'')+' data-act="'+act+'" data-pid="'+esc(p.id)+'">'+ic(p.id)+'<span class="dnm">'+esc(p.name)+'</span>'+(f[p.id]?'<small>'+plural(f[p.id],'partida','partidas')+'</small>':'')+'</button>').join('')+
     '<button type="button" class="drop-i nuevo" data-act="quick-add" data-for="'+act+'" hidden></button></div></div>'+
@@ -856,7 +856,6 @@ VIEWS.dardos=()=>{
 };
 function dSetup(){
   const st=UI.dd;st.ids=st.ids.filter(P);st.bo=st.bo||1;
-  if(!st.ids.length&&!st.tocado){const last=D.dardos.games.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];st.ids=last?last.order.filter(P):(D.players.length<=4?D.players.map(p=>p.id):[]);}
   const modes=[301,501,701],isC=!modes.includes(st.start);
   return '<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(st.ids,'dd-pick',id=>diana(P(id),30))+'</div>'+
     (st.ids.length?'<p class="campo">Orden de tiro</p>'+ordenH(st.ids,'dd-up',dwho)+(st.ids.length>1?'<button type="button" class="btn sm" data-act="dd-shuffle" style="margin-top:6px">🔀 Orden aleatorio</button>':''):'<p class="ayuda" style="margin-top:10px">Tiran en el orden en que los eliges.</p>')+'</div>'+
@@ -963,8 +962,8 @@ function dSave(){
   if((g.bo||1)>1){const legs=g.legs.concat([{order:g.order.slice(),turns:g.turns,winners:c.winners}]);
     D.dardos.games.push(Object.assign(base,{bo:g.bo,order:g.base.slice(),legs:JSON.parse(JSON.stringify(legs)),turns:[],winner:ms.champ,winners:[ms.champ],tie:false,score:ms.sc}));}
   else D.dardos.games.push(Object.assign(base,{order:g.order.slice(),turns:JSON.parse(JSON.stringify(g.turns)),winner:c.winner,winners:c.winners,tie:c.tie}));
-  const ord=g.base||g.order;UI.dd.ids=ord.slice(1).concat(ord[0]);D.dardos.live=null;save();
-  toast('Partida guardada. El orden de la revancha ya está rotado.');render();
+  const ord=g.base||g.order;UI.dd.ids=[];D.dardos.live=null;save();
+  toast('Partida guardada.');render();
 }
 let lastTap=null;
 function boardTap(e,b){
@@ -1227,7 +1226,7 @@ function settle(b){
 function invested(s,pid){const b=s.buys&&s.buys[pid];const t=b?(Number(b.buyin)||0):0;return t>0?t:stake();}
 function potOf(s){const inv={};let pot=0;Object.keys(s.results).forEach(id=>{const b=s.buys&&s.buys[id];let put=invested(s,id)+(b?(Number(b.rebuy)||0):0);const net=s.results[id];if(-net>put)put=-net;inv[id]=put;pot+=put;});return {pot:round2(pot),inv};}
 UI.pk={draft:null,period:'all',elo:'gambit',pay:null};
-function newDraft(){return {id:null,date:todayISO(),note:'',vals:{},buys:{},sel:pkPlayers().map(p=>p.id)};}
+function newDraft(){return {id:null,date:todayISO(),note:'',vals:{},buys:{},sel:[]};}
 VIEWS.poker=()=>{
   const subs=[['jugar','Jugar'],['partidas','Partidas'],['stats','Jugadores'],['deudas','Deudas'],['elo','ELO']];
   const t=R.t||'jugar';let v;
@@ -1690,7 +1689,7 @@ VIEWS.azar=()=>{
    EVENTOS
    ===================================================================== */
 function newLive(k,o){D[k].live=Object.assign({startedAt:Date.now()},o);save();render();}
-function finishGame(k,extra){const g=D[k].live;D[k].games.push(Object.assign({id:uid(),date:todayISO(),createdAt:Date.now()},g,extra));D[k].live=null;save();toast('Partida guardada.');render();}
+function finishGame(k,extra){const g=D[k].live;D[k].games.push(Object.assign({id:uid(),date:todayISO(),createdAt:Date.now()},g,extra));D[k].live=null;const u={mus:UI.mus,marcador:UI.mc,chinchon:UI.ch,catan:UI.ca}[k];if(u){u.ids=[];if(u.a)u.a=[];if(u.b)u.b=[];}save();toast('Partida guardada.');render();}
 function quit(k){if(confirm('¿Abandonar la partida sin guardarla?')){D[k].live=null;save();render();}}
 app.addEventListener('click',e=>{
   const b=e.target.closest('#board');
