@@ -142,6 +142,17 @@ input:focus{border-color:var(--felt);outline:none}
 .pareja.a{border-top:5px solid var(--blue)}.pareja.b{border-top:5px solid var(--red)}
 .pareja .lab{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:var(--soft)}
 .pareja .op{justify-content:flex-start}
+.tenis{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
+.tenis th{text-align:left;font-weight:700;font-size:16px;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
+.tenis tr.gana th{font-weight:900}
+.tenis td{width:34px;min-width:34px;text-align:center;font:800 20px/1 Archivo,system-ui,sans-serif;color:var(--soft);background:var(--paper);border-left:3px solid var(--card)}
+.tenis td.won{color:var(--ink);background:#fff;font-weight:900}
+.tenis tr td:last-child{border-radius:0 8px 8px 0}
+.tenis .saque{display:inline-block;width:22px;font-size:14px}
+.tenis .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}.tenis .pt.a{background:var(--blue)}.tenis .pt.b{background:var(--red)}
+.vaca-d{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.vaca-d b{width:60px}
+.vaca-d span{padding:3px 8px;border-radius:8px;font-weight:800;background:var(--paper);border-left:4px solid var(--blue)}.vaca-d span.b{border-left-color:var(--red)}
 .mesa-sit{position:relative;height:330px;margin-top:16px}
 .mesa-sit .tapete{position:absolute;inset:98px 110px;border-radius:20px;background:var(--felt);display:grid;place-items:center;font-size:40px;color:var(--paper);box-shadow:inset 0 0 0 4px var(--felt3)}
 .seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;text-align:center;width:104px}
@@ -1285,6 +1296,14 @@ function musState(g){
 function piedras(n){let h='';const k=Math.floor(n/5),r=n%5;for(let i=0;i<k;i++)h+='<i class="k" title="amarraco"></i>';for(let i=0;i<r;i++)h+='<i></i>';return h;}
 function musPairs(){const s=UI.mus;s.ids=s.ids.filter(P);if(s.ids.length!==4){s.a=[];s.b=[];return;}
   const ok=s.a.length===2&&s.b.length===2&&[...s.a,...s.b].every(id=>s.ids.includes(id));if(!ok){s.a=s.ids.slice(0,2);s.b=s.ids.slice(2);}if(!s.ids.includes(s.mano))s.mano=s.a[0];}
+function musVacas(g){// juegos de cada vaca, como sets de tenis
+  const st={a:0,b:0},v=[];let cur={a:[],b:[],j:[]},done=false;
+  g.log.forEach(e=>{if(done)return;
+    if(e.ord)st[e.t]=g.target;else st[e.t]=Math.max(0,st[e.t]+e.n);
+    if(st[e.t]>=g.target){const j={t:e.t,a:e.t==='a'?g.target:st.a,b:e.t==='b'?g.target:st.b,ord:!!e.ord};cur[e.t].push(j);cur.j.push(j);st.a=0;st.b=0;
+      if(cur[e.t].length>=g.juegos){cur.w=e.t;v.push(cur);cur={a:[],b:[],j:[]};if(v.filter(x=>x.w===e.t).length>=g.vacas)done=true;}}});
+  if(cur.j.length)v.push(cur);return v;
+}
 function musSeats(g){if(g.seats)return g.seats;const a=(g.a.ids||[]),b=(g.b.ids||[]);return a.length===2&&b.length===2?[a[0],b[0],a[1],b[1]]:null;}
 function manoH(g){const se=musSeats(g);if(!se)return '';const id=se[(g.mano||0)%4];
   const cor=g.corrido&&!(g.manos||0);
@@ -1295,15 +1314,13 @@ VIEWS.mus=()=>{
   const t=R.t||'jugar';let body;
   if(t==='partidas'){
     const list=D.mus.games.slice().sort((a,b)=>b.createdAt-a.createdAt);UI.mus.open=UI.mus.open||{};
-    body=list.length?'<div class="card flush lista">'+list.map(g=>{const s=musState(g),w=g.winner,l=w==='a'?'b':'a',open=!!UI.mus.open[g.id];
+    body=list.length?'<div class="card flush lista">'+list.map(g=>{const w=g.winner,open=!!UI.mus.open[g.id],v=musVacas(g);
+      const fila=k=>'<tr class="'+(k===w?'gana':'')+'"><th>'+(k===w?'<span class="saque">🏆</span>':'<span class="saque"></span>')+'<i class="pt '+k+'"></i>'+esc(musName(g,k))+'</th>'+v.map(x=>'<td class="'+(x.w===k?'won':'')+'">'+x[k].length+'</td>').join('')+'</tr>';
       let bd='';
-      if(open){const ord=g.log.filter(e=>e.ord),jg=[];let st={a:{p:0,j:0,v:0},b:{p:0,j:0,v:0}};
-        g.log.forEach(e=>{const me=st[e.t],ot=st[e.t==='a'?'b':'a'];if(e.ord)me.p=g.target;else me.p=Math.max(0,me.p+e.n);if(me.p>=g.target){jg.push({t:e.t,a:e.t==='a'?g.target:ot.p,b:e.t==='b'?g.target:ot.p,ord:!!e.ord});me.j++;me.p=0;ot.p=0;if(me.j>=g.juegos){me.v++;me.j=0;ot.j=0;}}});
-        bd='<div class="pl-body"><p class="muted" style="font-weight:700">A '+g.target+' · '+g.juegos+' juegos la vaca · '+g.vacas+' vacas'+(ord.length?' · '+plural(ord.length,'órdago','órdagos'):'')+'</p>'+
-          '<div class="res-wrap">'+jg.map((x,i)=>'<span class="res"><i style="width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--'+(x.t==='a'?'blue':'red')+')"></i> Juego '+(i+1)+' <span class="muted">'+(x.ord?'órdago':x.a+'–'+x.b)+'</span></span>').join('')+'</div>'+
-          '<div><button type="button" class="link rojo" data-act="gdel" data-k="mus" data-id="'+esc(g.id)+'">Borrar partida</button></div></div>';}
+      if(open)bd='<div class="pl-body">'+v.map((x,i)=>'<div class="vaca-d"><b>Vaca '+(i+1)+'</b>'+x.j.map(j=>'<span class="'+(j.t)+'">'+(j.ord?'órdago':j.a+'–'+j.b)+'</span>').join('')+'</div>').join('')+
+        '<div class="fila" style="justify-content:space-between"><small class="muted">A '+g.target+' · '+g.juegos+' juegos la vaca</small><button type="button" class="link rojo" data-act="gdel" data-k="mus" data-id="'+esc(g.id)+'">Borrar</button></div></div>';
       return '<article><button type="button" class="plegable" data-act="mu-toggle" data-id="'+esc(g.id)+'" aria-expanded="'+open+'"><span class="pl-top"><small class="muted">'+fechaH(g.date)+'</small><span class="flecha">'+(open?'▴':'▾')+'</span></span>'+
-        '<span class="pl-res"><span class="res w">🏆 '+esc(musName(g,w))+' <b>'+s[w].v+'</b></span><span class="res">'+esc(musName(g,l))+' <b>'+s[l].v+'</b></span></span></button>'+bd+'</article>';}).join('')+'</div>':vacioH('🂡','Aquí aparecerán las partidas de mus que guardes.');
+        '<table class="tenis"><tbody>'+fila('a')+fila('b')+'</tbody></table></button>'+bd+'</article>';}).join('')+'</div>':vacioH('🂡','Aquí aparecerán las partidas de mus que guardes.');
   }else if(t==='stats'){
     const st={};D.mus.games.forEach(g=>{['a','b'].forEach(k=>(g[k].ids||[]).forEach(id=>{if(!P(id))return;const x=st[id]=st[id]||{g:0,w:0,mates:{}};x.g++;if(g.winner===k)x.w++;(g[k].ids||[]).forEach(m=>{if(m!==id){const y=x.mates[m]=x.mates[m]||{g:0,w:0};y.g++;if(g.winner===k)y.w++;}});}));});
     const ids=Object.keys(st);UI.mus.sortP=UI.mus.sortP||'win';UI.mus.openP=UI.mus.openP||{};
