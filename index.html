@@ -1241,6 +1241,7 @@ const CACOL=[['rojo','#D63A2F'],['azul','#2F63C8'],['naranja','#EE8A1F'],['blanc
 const caHex=k=>(CACOL.find(c=>c[0]===k)||CACOL[0])[1];
 function ciudad(col,s){const c=caHex(col),ln=col==='blanco'?'#3a3a3a':'#1c1c1c';s=s||32;
   return '<svg class="ciudad" width="'+s+'" height="'+s+'" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 29V16l6-5 6 5v-6l7-6 7 6v19z" fill="'+c+'" stroke="'+ln+'" stroke-width="2" stroke-linejoin="round"/><path d="M15 16v13" stroke="'+ln+'" stroke-width="1.6"/><rect x="6.5" y="20" width="5" height="9" rx="1" fill="'+ln+'" opacity=".55"/><rect x="19" y="12" width="3.5" height="4" rx=".8" fill="'+ln+'" opacity=".45"/><rect x="19" y="19" width="3.5" height="4" rx=".8" fill="'+ln+'" opacity=".45"/></svg>';}
+function caLast(id){const g=D.catan.games.filter(x=>x.col&&x.col[id]).sort((a,b)=>b.createdAt-a.createdAt)[0];return D.catan.pref[id]||(g?g.col[id]:'rojo');}
 function caColOf(g,id){return (g&&g.col&&g.col[id])||D.catan.pref[id]||'rojo';}
 function caWho(g,id,s){return '<span class="who">'+ciudad(caColOf(g,id),s||28)+'<span>'+esc(pName(id))+'</span></span>';}
 function caFixCols(){const s=UI.ca,used=new Set();s.ids.forEach(id=>{let c=s.col[id]||D.catan.pref[id];if(!c||used.has(c))c=(CACOL.find(x=>!used.has(x[0]))||CACOL[0])[0];s.col[id]=c;used.add(c);});}
@@ -1279,9 +1280,9 @@ VIEWS.catan=()=>{
         '<div class="card flush lista" style="margin-top:12px">'+ids.map(id=>{const x=st[id],open=!!UI.ca.openP[id];
           let bd='';
           if(open){const rows=[['Todas',x]].concat([2,3,4].map(n=>[n+' jugadores',caStats(id,all.filter(g=>caN(g)===n))]));
-            bd='<div class="pl-body"><div class="scroll"><table class="tbl"><thead><tr><th></th><th>Part.</th><th>Vict.</th><th>%</th><th>Media</th><th>Mejor</th><th>🛣️</th><th>⚔️</th></tr></thead><tbody>'+
-              rows.map(([l,y])=>'<tr'+(l==='Todas'?' style="font-weight:900"':'')+'><td><b>'+l+'</b></td>'+(y.g?'<td>'+y.g+'</td><td>'+y.w+'</td><td>'+Math.round(y.w/y.g*100)+'%</td><td>'+nf1.format(y.avg)+'</td><td>'+y.best+'</td><td>'+y.ruta+'</td><td>'+y.ejer+'</td>':'<td colspan="7" class="muted">—</td>')+'</tr>').join('')+'</tbody></table></div></div>';}
-          return '<article data-n="'+esc(norm(pName(id)))+'"><button type="button" class="plegable" data-act="ca-openp" data-pid="'+esc(id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+ciudad(D.catan.pref[id]||'rojo',34)+'<span>'+esc(pName(id))+'<small class="muted" style="display:block;font-size:13px">'+line(x)+' · media '+nf1.format(x.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';}).join('')+'</div></div>';
+            bd='<div class="pl-body"><div class="scroll"><table class="tbl"><thead><tr><th></th><th>Part.</th><th>Vict.</th><th>%</th><th>Media</th><th>Mejor</th></tr></thead><tbody>'+
+              rows.map(([l,y])=>'<tr'+(l==='Todas'?' style="font-weight:900"':'')+'><td><b>'+l+'</b></td>'+(y.g?'<td>'+y.g+'</td><td>'+y.w+'</td><td>'+Math.round(y.w/y.g*100)+'%</td><td>'+nf1.format(y.avg)+'</td><td>'+y.best+'</td>':'<td colspan="5" class="muted">—</td>')+'</tr>').join('')+'</tbody></table></div></div>';}
+          return '<article data-n="'+esc(norm(pName(id)))+'"><button type="button" class="plegable" data-act="ca-openp" data-pid="'+esc(id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+ciudad(caLast(id),34)+'<span>'+esc(pName(id))+'<small class="muted" style="display:block;font-size:13px">'+line(x)+' · media '+nf1.format(x.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';}).join('')+'</div></div>';
     }
   }else if(!D.catan.live){
     const s=UI.ca;s.ids=s.ids.filter(P);caFixCols();
