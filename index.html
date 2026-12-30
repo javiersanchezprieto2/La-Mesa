@@ -96,7 +96,11 @@ input:focus{border-color:var(--felt);outline:none}
 .item{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .item .r{margin-left:auto;text-align:right}
 .buscador{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.buscador input{flex:1;min-width:160px;-webkit-appearance:none;appearance:none;padding-left:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235E6B64' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 12px 50%/18px no-repeat}
+.buscador input{flex:1;min-width:160px;-webkit-appearance:none;appearance:none;min-height:50px;border:2px solid transparent;border-radius:999px;padding:10px 18px 10px 46px;font-size:17px;font-weight:600;color:var(--ink);box-shadow:0 2px 0 var(--line),inset 0 0 0 1px var(--line);transition:box-shadow .15s,border-color .15s;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235E6B64' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 17px 50%/19px no-repeat}
+.buscador input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px #F2B13440}
+.buscador input::placeholder{color:#8C978F;font-weight:600}
+.buscador input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#E6DCC6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' stroke='%2310201A' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 2l6 6M8 2l-6 6'/%3E%3C/svg%3E") 50%/10px no-repeat;cursor:pointer}
+.buscador .nuevo{border-radius:999px}
 .ayuda{font-size:14px;color:var(--soft);font-weight:500}
 .orden{display:flex;align-items:center;gap:10px;padding:8px 0}
 .orden .n{font:900 18px/1 Archivo,system-ui,sans-serif;color:var(--soft);width:20px}
@@ -176,6 +180,7 @@ input:focus{border-color:var(--felt);outline:none}
 .cochip{font:900 24px/1 Archivo,system-ui,sans-serif;padding:7px 10px;white-space:nowrap;border-radius:12px;background:#fff;border:2px dashed #9A7800}
 .cochip.first{background:var(--ink);color:var(--gold);border:2px solid var(--ink)}
 .cochip small{font-size:12px;opacity:.7;margin-right:3px}
+.rebut{background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;font-weight:700;font-size:15px;line-height:1.35}
 .nocierre{background:var(--paper);border:2px dashed var(--line);border-radius:14px;padding:10px 12px;font-weight:700;color:var(--soft);font-size:14px}
 .badge{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;background:#ffffff22;border-radius:8px;padding:3px 7px;margin-top:6px}
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -473,31 +478,37 @@ $('#archivo').addEventListener('change',e=>{const f=e.target.files&&e.target.fil
    DARDOS
    ===================================================================== */
 const SEG=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-UI.dd={ids:[],start:501,dout:false,mod:1,hold:null,open:{}};
+UI.dd={ids:[],start:501,dout:false,rebut:false,mod:1,hold:null,open:{}};
 const val=d=>d.n*d.m;
 function lab(d){if(d.n===0)return '0';if(d.n===25)return d.m===2?'Bull':'25';return (d.m===3?'T':d.m===2?'D':'')+d.n;}
 function computeGame(g){
-  const rem={},info=[],n=g.order.length;let winner=null;
+  const rem={},info=[],n=g.order.length;let first=-1,end=-1;
   g.order.forEach(id=>rem[id]=g.start);
-  g.turns.forEach(t=>{
+  g.turns.forEach((t,ti)=>{
     const before=rem[t.p];let s=0,bust=false,win=false;
     t.d.forEach(d=>{if(bust||win)return;s+=val(d);const left=before-s;
       if(left<0||(g.dout&&left===1)||(left===0&&g.dout&&d.m!==2))bust=true;else if(left===0)win=true;});
-    const after=bust?before:before-s;rem[t.p]=after;if(win)winner=t.p;
-    info.push({p:t.p,d:t.d,sum:s,bust,win,before,after,closed:bust||win||t.d.length>=3});
+    const after=bust?before:before-s;rem[t.p]=after;
+    if(win&&first<0){first=ti;end=g.rebut?(Math.floor(ti/n)+1)*n-1:ti;}
+    info.push({p:t.p,d:t.d,sum:s,bust,win,before,after,closed:bust||win||t.d.length>=3,rebut:first>=0&&ti>first});
   });
-  const last=info[info.length-1];let cur,curDarts=[];
+  const last=info[info.length-1];
+  const over=first>=0&&info.length-1>=end&&!!last&&last.closed;
+  const winners=info.filter(t=>t.win).map(t=>t.p);
+  const winner=over&&winners.length===1?winners[0]:null,tie=over&&winners.length>1;
+  let cur,curDarts=[];
   if(last&&!last.closed){cur=last.p;curDarts=last.d;}else cur=g.order[g.turns.length%n];
-  return {rem,info,winner,cur,curDarts,last};
+  const rebutting=first>=0&&!over;
+  return {rem,info,winner,winners,tie,over,rebutting,first,end,cur,curDarts,last};
 }
 let holdT=0;
 function addDart(d){
-  const g=D.dardos.live;if(!g)return;const c=computeGame(g);if(c.winner)return;
+  const g=D.dardos.live;if(!g)return;const c=computeGame(g);if(c.over)return;
   if(c.last&&!c.last.closed)g.turns[g.turns.length-1].d.push(d);else g.turns.push({p:c.cur,d:[d]});
   const c2=computeGame(g),li=c2.info[c2.info.length-1];
   clearTimeout(holdT);UI.dd.hold=null;vib();
-  if(li.closed){flash(li.win?'¡Checkout!':(li.bust?'Bust':(li.sum===180?'¡180!':String(li.sum))));
-    if(!li.win){UI.dd.hold=li;holdT=setTimeout(()=>{UI.dd.hold=null;if(R.g==='dardos')render();},2200);}}
+  if(li.closed){flash(li.win?(li.rebut?'¡Empate!':'¡Checkout!'):(li.bust?'Bust':(li.sum===180?'¡180!':String(li.sum))));
+    if(!c2.over){UI.dd.hold=li;holdT=setTimeout(()=>{UI.dd.hold=null;if(R.g==='dardos')render();},2200);}}
   UI.dd.mod=1;save();render();
 }
 const OPTS=(()=>{const o=[];for(let n=20;n>=1;n--)o.push({n,m:3});o.push({n:25,m:2});for(let n=20;n>=1;n--)o.push({n,m:1});o.push({n:25,m:1});for(let n=20;n>=1;n--)o.push({n,m:2});return o;})();
@@ -513,16 +524,17 @@ function checkout(rem,left,dout){
   }
   return null;
 }
+function gWinners(g){return g.winners||(g.winner?[g.winner]:[]);}
 function dStats(pid){
-  const st={games:0,wins:0,darts:0,pts:0,best:0,t180:0,t140:0,t100:0,hiCo:0,dbl:0,tri:0,bestLeg:null,heat:{}};
+  const st={games:0,wins:0,ties:0,darts:0,pts:0,best:0,t180:0,t140:0,t100:0,hiCo:0,dbl:0,tri:0,bestLeg:null,heat:{}};
   D.dardos.games.forEach(g=>{
-    if(!g.order.includes(pid))return;st.games++;if(g.winner===pid)st.wins++;
+    if(!g.order.includes(pid))return;st.games++;const ws=gWinners(g);if(ws.includes(pid)){if(ws.length>1)st.ties++;else st.wins++;}
     const c=computeGame(g);let my=0;
     c.info.forEach(t=>{if(t.p!==pid)return;st.darts+=t.d.length;my+=t.d.length;
       t.d.forEach(d=>{if(d.m===2)st.dbl++;if(d.m===3)st.tri++;if(d.n)st.heat[d.n]=(st.heat[d.n]||0)+1;});
       if(!t.bust){st.pts+=t.sum;st.best=Math.max(st.best,t.sum);if(t.sum===180)st.t180++;else if(t.sum>=140)st.t140++;else if(t.sum>=100)st.t100++;}
       if(t.win)st.hiCo=Math.max(st.hiCo,t.sum);});
-    if(g.winner===pid&&(st.bestLeg==null||my<st.bestLeg))st.bestLeg=my;
+    if(gWinners(g).includes(pid)&&(st.bestLeg==null||my<st.bestLeg))st.bestLeg=my;
   });
   st.avg=st.darts?st.pts/st.darts*3:0;return st;
 }
@@ -581,30 +593,35 @@ function dSetup(){
     '<div class="card"><h3>Modalidad</h3><div class="seg" style="margin-top:12px">'+modes.map(m=>'<button type="button" data-act="dd-start" data-v="'+m+'" aria-pressed="'+(st.start===m)+'">'+m+'</button>').join('')+'<button type="button" data-act="dd-start" data-v="c" aria-pressed="'+isC+'">Otra</button></div>'+
     (isC?'<p class="campo">Puntos de salida</p><input id="dd-custom" type="number" inputmode="numeric" min="11" max="2001" value="'+st.start+'" style="max-width:160px">':'')+
     '<label class="fila" style="margin-top:14px;font-weight:800;min-height:44px"><input type="checkbox" id="dd-dout" style="width:24px;height:24px"'+(st.dout?' checked':'')+'> Cerrar con doble</label>'+
+    '<label class="fila" style="margin-top:6px;font-weight:800;min-height:44px"><input type="checkbox" id="dd-rebut" style="width:24px;height:24px"'+(st.rebut?' checked':'')+'> Rebuttal</label>'+
+    '<p class="ayuda">Si alguien cierra, los que aún no han tirado en esa ronda tienen su turno. Si alguno también cierra, es empate. Quien ya tiró antes en la ronda no tiene rebuttal.</p>'+
     '<p class="ayuda">Si está marcado, hay que acabar justo en 0 con un doble o el bull. Pasarse de 0 siempre es bust.</p>'+
     '<div style="margin-top:16px"><button type="button" class="btn full" data-act="dd-go">'+(st.ids.length?'Empezar '+st.start:'Elige quién juega')+'</button></div></div>';
 }
 function dPlay(){
-  const g=D.dardos.live,c=computeGame(g),cp=P(c.cur),ci=colorIdx(cp),over=!!c.winner,hold=UI.dd.hold;
+  const g=D.dardos.live,c=computeGame(g),cp=P(c.cur),ci=colorIdx(cp),over=c.over,hold=UI.dd.hold;
   const darts=c.curDarts,left=3-darts.length,rem=c.rem[c.cur];
   const co=over?null:checkout(rem,left,g.dout);
   let top;
   if(over){
-    const w=c.winner,li=c.last;
-    top='<div class="ganador"><span class="muted" style="font-weight:800">Partida terminada</span><div class="who" style="margin-top:8px">'+chip(P(w),44)+'<h2>¡Gana '+esc(pName(w))+'!</h2></div><p>Checkout de <b>'+li.sum+'</b> en '+plural(c.info.filter(t=>t.p===w).reduce((a,t)=>a+t.d.length,0),'dardo','dardos')+'.</p>'+
+    const w=c.winner,li=c.info[c.first],ws=c.winners;
+    top='<div class="ganador"><span class="muted" style="font-weight:800">Partida terminada</span>'+(c.tie?
+      '<div class="who" style="margin-top:8px">'+ws.map(id=>chip(P(id),44)).join('')+'<h2>¡Empate!</h2></div><p>'+ws.map(id=>'<b>'+esc(pName(id))+'</b>').join(' y ')+' cierran en la misma ronda (rebuttal acertado).</p>':
+      '<div class="who" style="margin-top:8px">'+chip(P(w),44)+'<h2>¡Gana '+esc(pName(w))+'!</h2></div><p>Checkout de <b>'+li.sum+'</b> en '+plural(c.info.filter(t=>t.p===w).reduce((a,t)=>a+t.d.length,0),'dardo','dardos')+'.'+(g.rebut&&c.end>c.first?' Nadie acertó el rebuttal.':'')+'</p>')+
       '<div class="fila" style="margin-top:14px"><button type="button" class="btn dark" data-act="dd-save">Guardar partida</button><button type="button" class="btn sm" data-act="dd-edit" data-i="'+(g.turns.length-1)+'">Editar último turno</button></div></div>';
   }else if(hold){
     const hp=P(hold.p);
     top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+colorIdx(hp)+')">'+chip(hp,46)+'<div><div class="lab">Turno terminado</div><div class="nm">'+esc(pName(hold.p))+'</div></div><div><div class="lab" style="text-align:right">Le quedan</div><div class="rem">'+hold.after+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>'<div class="slot'+(hold.d[i]?' on':'')+'">'+(hold.d[i]?esc(lab(hold.d[i])):'·')+'</div>').join('')+'<div class="slot tot'+(hold.bust?' bust':'')+'">'+(hold.bust?'Bust':hold.sum)+'</div></div>'+
-      '<p class="ayuda">'+(hold.bust?bustWhy(hold,g)+' El turno no cuenta. ':'')+'Ahora tira <b>'+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
+      '<p class="ayuda">'+(hold.bust?bustWhy(hold,g)+' El turno no cuenta. ':'')+(c.rebutting?'Rebuttal de <b>':'Ahora tira <b>')+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
   }else{
-    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+chip(cp,46)+'<div><div class="lab">Tira</div><div class="nm">'+esc(pName(c.cur))+'</div>'+(g.dout?'<span class="badge">Cierre con doble</span>':'')+'</div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
+    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+chip(cp,46)+'<div><div class="lab">'+(c.rebutting?'Rebuttal':'Tira')+'</div><div class="nm">'+esc(pName(c.cur))+'</div>'+(g.dout?'<span class="badge">Cierre con doble</span> ':'')+(g.rebut&&!c.rebutting?'<span class="badge">Rebuttal</span>':'')+'</div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>darts[i]?'<button type="button" class="slot on" data-act="dd-edit" data-i="'+(g.turns.length-1)+'" data-j="'+i+'" aria-label="Cambiar dardo '+(i+1)+'">'+esc(lab(darts[i]))+'</button>':'<div class="slot">·</div>').join('')+'<div class="slot tot">'+darts.reduce((a,d)=>a+val(d),0)+'</div></div>'+
       (co?'<div class="cobox" role="status"><span class="lab">🎯 ¡Puedes cerrar '+rem+'!<small>'+(co.length===1?'Con un solo dardo':'En '+co.length+' dardos')+(g.dout?', acabando en doble':'')+'. Las zonas amarillas de la diana son las que cierran.</small></span><div class="cochips">'+co.map((d,i)=>'<span class="cochip'+(i?'':' first')+'"><small>'+(i+1)+'º</small>'+esc(lab(d))+'</span>').join('<b>→</b>')+'</div></div>'
         :(g.dout&&rem===1?'':(rem<=(g.dout?170:180)?'<p class="nocierre">Con '+plural(left,'dardo','dardos')+' no se puede cerrar '+rem+(g.dout?' acabando en doble':'')+'. Deja un número que puedas cerrar.</p>':'')));
   }
   const m=UI.dd.mod;
+  if(c.rebutting&&!hold)top='<div class="rebut" role="status">⚔️ <b>'+esc(pName(c.info[c.first].p))+'</b> ha cerrado. <b>'+esc(pName(c.cur))+'</b> tiene su rebuttal: si cierra ahora, es empate.</div>'+top;
   const mods='<div class="mods"><button type="button" class="mod" data-act="dd-mod" data-m="2" aria-pressed="'+(m===2)+'"'+(over?' disabled':'')+'>Doble</button><button type="button" class="mod" data-act="dd-mod" data-m="3" aria-pressed="'+(m===3)+'"'+(over?' disabled':'')+'>Triple</button><button type="button" class="mod" data-act="dd-miss"'+(over?' disabled':'')+'>Fallo</button></div>'+
     '<p class="hint'+(m===2?' d':m===3?' t':'')+'">'+(m===2?'Doble activado: toca el número que ha dado':m===3?'Triple activado: toca el número que ha dado':(co&&!hold?'Las casillas amarillas cierran la partida.':'Toca donde ha caído el dardo. Para cambiar un dardo, tócalo arriba o en el historial.'))+'</p>';
   const board='<div class="boardbox"><svg class="board'+(m===2?' md':m===3?' mt':'')+'" id="board" viewBox="-101 -101 202 202" role="img" aria-label="Diana: toca la casilla donde ha caído el dardo">'+boardSVG({co:over||hold?null:co})+'</svg></div>';
@@ -620,9 +637,9 @@ function dPartidas(){
   if(!list.length)return vacioH('🎯','Cuando termines una partida y la guardes, aparecerá aquí con todos sus turnos.','<a class="btn" href="#/dardos/jugar">Jugar una partida</a>');
   return '<div class="card flush lista">'+list.map(g=>{
     const c=computeGame(g),open=!!UI.dd.open[g.id];
-    const rest=g.order.filter(id=>id!==g.winner).sort((a,b)=>c.rem[a]-c.rem[b]);
-    const head='<button type="button" class="plegable" data-act="dd-toggle" data-id="'+esc(g.id)+'" aria-expanded="'+open+'"><span class="pl-top"><small class="muted">'+fechaH(g.date)+' · '+g.start+(g.dout?' doble':'')+'</small><span class="flecha">'+(open?'▴':'▾')+'</span></span>'+
-      '<span class="pl-res"><span class="res w">🏆 '+chip(P(g.winner),22)+esc(pName(g.winner))+'</span>'+rest.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">quedó en '+c.rem[id]+'</span></span>').join('')+'</span></button>';
+    const ws=gWinners(g),rest=g.order.filter(id=>!ws.includes(id)).sort((a,b)=>c.rem[a]-c.rem[b]);
+    const head='<button type="button" class="plegable" data-act="dd-toggle" data-id="'+esc(g.id)+'" aria-expanded="'+open+'"><span class="pl-top"><small class="muted">'+fechaH(g.date)+' · '+g.start+(g.dout?' doble':'')+(g.rebut?' · rebuttal':'')+'</small><span class="flecha">'+(open?'▴':'▾')+'</span></span>'+
+      '<span class="pl-res">'+(ws.length>1?'<span class="res w">🤝 Empate: '+ws.map(id=>chip(P(id),22)+esc(pName(id))).join(' y ')+'</span>':'<span class="res w">🏆 '+chip(P(ws[0]),22)+esc(pName(ws[0]))+'</span>')+rest.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">quedó en '+c.rem[id]+'</span></span>').join('')+'</span></button>';
     let bd='';
     if(open){
       const rounds=[];c.info.forEach(t=>{const k=c.info.filter(x=>x.p===t.p).indexOf(t);(rounds[k]=rounds[k]||{})[t.p]=t;});
@@ -641,17 +658,20 @@ function dJugadores(){
   const ps=D.players.filter(p=>D.dardos.games.some(g=>g.order.includes(p.id)));
   if(!ps.length)return vacioH('📊','Las estadísticas de cada jugador aparecen cuando guardes partidas.');
   const st={};ps.forEach(p=>st[p.id]=dStats(p.id));
-  ps.sort((a,b)=>st[b.id].wins-st[a.id].wins||st[b.id].avg-st[a.id].avg);
-  return '<div data-buscable="dd-stats">'+buscaH('dd-stats','Buscar jugador…')+'<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{
+  const ord=UI.dd.sortP||'win',cmp=(a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'});
+  ps.sort(ord==='az'?cmp:ord==='za'?(a,b)=>cmp(b,a):(a,b)=>st[b.id].wins-st[a.id].wins||st[b.id].avg-st[a.id].avg);
+  return '<div data-buscable="dd-stats">'+buscaH('dd-stats','Buscar jugador…')+
+    '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['win','🏆 Victorias'],['az','A → Z'],['za','Z → A']].map(([k,t])=>'<button type="button" data-act="dd-sortp" data-v="'+k+'" aria-pressed="'+(ord===k)+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{
     const s=st[p.id],open=!!UI.dd.openP[p.id];
     const row=(a,b)=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>';
     let bd='';
     if(open){const hmax=Math.max(1,...Object.values(s.heat));
       bd='<div class="pl-body"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start"><dl style="flex:1">'+
-      row('Victorias',s.wins+' de '+s.games+' · '+Math.round(s.wins/s.games*100)+'%')+row('Media (3 dardos)',nf1.format(s.avg))+row('Mejor turno',s.best)+
+      row('Victorias',s.wins+' de '+s.games+' · '+Math.round(s.wins/s.games*100)+'%')+(s.ties?row('Empates',s.ties):'')+row('Media (3 dardos)',nf1.format(s.avg))+row('Mejor turno',s.best)+
       row('180 / 140+ / 100+',s.t180+' · '+s.t140+' · '+s.t100)+row('Mejor checkout',s.hiCo||'—')+row('Partida más corta',s.bestLeg?plural(s.bestLeg,'dardo','dardos'):'—')+row('Dobles · triples',s.dbl+' · '+s.tri)+row('Dardos tirados',s.darts)+'</dl>'+
       '<svg class="heat board" viewBox="-101 -101 202 202" role="img" aria-label="Dónde más da '+esc(p.name)+'">'+boardSVG({heat:s.heat,hmax,color:CHIPHEX[colorIdx(p)]})+'</svg></div><p class="ayuda" style="margin-top:6px">La diana pequeña muestra dónde más da: cuanto más intenso, más dardos.</p></div>';}
-    return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable" data-act="dd-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+chip(p,36)+'<span>'+esc(p.name)+'<small class="muted" style="display:block;font-size:13px">'+plural(s.games,'partida','partidas')+' · '+plural(s.wins,'victoria','victorias')+' · media '+nf1.format(s.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';
+    return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable" data-act="dd-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+chip(p,36)+'<span>'+esc(p.name)+'<small class="muted" style="display:block;font-size:13px">'+plural(s.games,'partida','partidas')+' · '+plural(s.wins,'victoria','victorias')+(s.ties?' · '+plural(s.ties,'empate','empates'):'')+' · media '+nf1.format(s.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';
   }).join('')+'</div></div>';
 }
 function bustWhy(t,g){
@@ -662,14 +682,14 @@ function bustWhy(t,g){
   return 'Bust.';
 }
 function dSave(){
-  const g=D.dardos.live,c=computeGame(g);if(!c.winner)return;
-  D.dardos.games.push({id:uid(),date:todayISO(),createdAt:Date.now(),start:g.start,dout:!!g.dout,order:g.order.slice(),turns:JSON.parse(JSON.stringify(g.turns)),winner:c.winner});
+  const g=D.dardos.live,c=computeGame(g);if(!c.over)return;
+  D.dardos.games.push({id:uid(),date:todayISO(),createdAt:Date.now(),start:g.start,dout:!!g.dout,rebut:!!g.rebut,order:g.order.slice(),turns:JSON.parse(JSON.stringify(g.turns)),winner:c.winner,winners:c.winners,tie:c.tie});
   UI.dd.ids=g.order.slice(1).concat(g.order[0]);D.dardos.live=null;save();
   toast('Partida guardada. El orden de la revancha ya está rotado.');render();
 }
 let lastTap=null;
 function boardTap(e,b){
-  const g=D.dardos.live;if(!g||computeGame(g).winner)return;
+  const g=D.dardos.live;if(!g||computeGame(g).over)return;
   const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*202-101,y=(e.clientY-r.top)/r.height*202-101,now=Date.now();
   if(lastTap&&now-lastTap.at<300)return;
   lastTap={x,y,at:now};
@@ -719,8 +739,7 @@ function saveTurnEdit(){
   const g=D.dardos.live;
   if(ED.d.length)g.turns[ED.i].d=ED.d;else g.turns.splice(ED.i,1);
   // si ahora alguien gana antes, lo que venía después ya no cuenta
-  const c=computeGame(g);
-  for(let k=0;k<c.info.length;k++){if(c.info[k].win){g.turns=g.turns.slice(0,k+1);break;}}
+  const c=computeGame(g);if(c.first>=0&&g.turns.length-1>c.end)g.turns=g.turns.slice(0,c.end+1);
   ED=null;closeModal();save();render();toast('Turno corregido.');
 }
 
@@ -821,8 +840,8 @@ async function buildGif(g,pid,onP){
     scene(Object.assign({rem:t.after,turnLab:l0,darts:placed,slots},end));snap(t.win?120:110);
     if(onP)onP(ti/turns.length*0.45);await new Promise(r=>setTimeout(r,0));
   }
-  const won=g.winner===pid,tot=turns.reduce((a,t)=>a+t.d.length,0),fin=turns.length?turns[turns.length-1].after:g.start;
-  scene({rem:fin,turnLab:won?'Victoria':'Fin de la partida',foot:won?'GANÓ · '+tot+' DARDOS':'QUEDÓ EN '+fin,footCol:won?'#FFCC00':'#FFFFFF'});snap(400);
+  const won=gWinners(g).includes(pid),tot=turns.reduce((a,t)=>a+t.d.length,0),fin=turns.length?turns[turns.length-1].after:g.start;
+  scene({rem:fin,turnLab:won?(g.tie?'Empate':'Victoria'):'Fin de la partida',foot:won?(g.tie?'EMPATE · ':'GANÓ · ')+''+tot+' DARDOS':'QUEDÓ EN '+fin,footCol:won?'#FFCC00':'#FFFFFF'});snap(400);
   const enc=gifEncoder(W,H,makePal());
   for(let i=0;i<frames.length;i++){enc.add(frames[i]);frames[i]=null;if(i%4===3){if(onP)onP(0.45+0.55*i/frames.length);await new Promise(r=>setTimeout(r,0));}}
   if(onP)onP(1);return new Blob([enc.finish()],{type:'image/gif'});
@@ -1286,13 +1305,14 @@ app.addEventListener('click',e=>{
     case 'dd-up':{const i=+t.dataset.i,s=UI.dd.ids;[s[i-1],s[i]]=[s[i],s[i-1]];render();break;}
     case 'dd-shuffle':shuffle(UI.dd.ids);render();break;
     case 'dd-start':UI.dd.start=v==='c'?([301,501,701].includes(UI.dd.start)?1001:UI.dd.start):+v;render();break;
-    case 'dd-go':if(!UI.dd.ids.length){toast('Toca arriba a los jugadores que van a tirar.',true);break;}UI.dd.mod=1;newLive('dardos',{start:UI.dd.start,dout:UI.dd.dout,order:UI.dd.ids.slice(),turns:[]});break;
+    case 'dd-go':if(!UI.dd.ids.length){toast('Toca arriba a los jugadores que van a tirar.',true);break;}UI.dd.mod=1;newLive('dardos',{start:UI.dd.start,dout:UI.dd.dout,rebut:!!UI.dd.rebut,order:UI.dd.ids.slice(),turns:[]});break;
     case 'dd-mod':{const m=+t.dataset.m;UI.dd.mod=UI.dd.mod===m?1:m;render();break;}
     case 'dd-miss':addDart({n:0,m:1,t:Math.round(Math.random()*3600)/10,r:.9});break;
     case 'dd-edit':openTurnEditor(+t.dataset.i,t.dataset.j!=null?+t.dataset.j:0);break;
     case 'dd-skip':clearTimeout(holdT);UI.dd.hold=null;render();break;
     case 'dd-save':dSave();break;
     case 'dd-quit':quit('dardos');break;
+    case 'dd-sortp':UI.dd.sortP=v;render();break;
     case 'dd-openp':UI.dd.openP[pid]=!UI.dd.openP[pid];render();break;
     case 'dd-toggle':UI.dd.open[id]=!UI.dd.open[id];render();break;
     case 'dd-del':if(confirm('¿Borrar esta partida?')){D.dardos.games=D.dardos.games.filter(g=>g.id!==id);save();render();}break;
@@ -1383,6 +1403,7 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='dd-dout')UI.dd.dout=t.checked;
+  if(t.id==='dd-rebut')UI.dd.rebut=t.checked;
   else if(t.id==='dd-custom'){UI.dd.start=Math.max(11,Math.min(2001,Math.round(+t.value||501)));render();}
   else if(t.id==='ch-reeng')UI.ch.reeng=t.checked;
   else if(t.dataset.pa)UI.pa.sel[t.dataset.pa]=t.value;
