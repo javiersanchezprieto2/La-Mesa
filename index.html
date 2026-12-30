@@ -161,6 +161,8 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .mini-ls{display:flex;gap:3px;margin-right:6px}
 .st-t{width:100%;border-collapse:collapse;margin-top:8px}.st-t th,.st-t td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.st-t th:first-child,.st-t td:first-child{text-align:left}.st-t .tot td{border-bottom:0;font-weight:800}
 .juego .e svg{max-height:54px}
+.hlogo{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;margin-right:10px;vertical-align:-6px}.hlogo svg{max-width:34px;max-height:34px;width:auto;height:auto}
+.elo-r{gap:10px}.elo-r .r{display:flex;flex-direction:column;align-items:flex-end;gap:1px}.elo-r .big{font:900 22px/1 Archivo,system-ui,sans-serif}
 .am-ics{display:flex;gap:4px;align-items:center;margin-right:6px}
 .am-body{padding:4px 16px 16px;border-top:1px solid var(--line)}
 .am-ed{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -575,7 +577,7 @@ window.addEventListener('hashchange',route);
 
 function header(title,subs){
   const jj=JUEGOS.find(j=>j.k===R.g),back=R.g?'<a class="ico" href="#/'+(jj&&jj.mas?'mas':'')+'" aria-label="Volver">←</a>':'';
-  let h='<header class="top">'+back+'<h1>'+title+'</h1><a class="ico" href="#/datos" aria-label="Tus datos">⚙️</a></header>';
+  let h='<header class="top">'+back+'<h1>'+(R.g&&LOGOS[R.g]?'<span class="hlogo">'+LOGOS[R.g]()+'</span>':'')+title+'</h1><a class="ico" href="#/datos" aria-label="Tus datos">⚙️</a></header>';
   if(subs){h+='<nav class="sub" aria-label="Secciones">'+subs.map(s=>'<a href="#/'+R.g+'/'+s[0]+'"'+((R.t||subs[0][0])===s[0]?' aria-current="page"':'')+'>'+s[1]+'</a>').join('')+'</nav>';}
   return h;
 }
@@ -620,6 +622,37 @@ function usos(id){
   D.mus.games.forEach(g=>{if([].concat(g.a.ids||[],g.b.ids||[]).includes(id))n++;});
   return n;
 }
+function eloRun(games){// games: [{t:[[ids],[ids]...] en orden de llegada (empates en el mismo grupo), at}]
+  const R={},last={},n={},peak={},K=32,get=id=>R[id]==null?1000:R[id];
+  games.slice().sort((a,b)=>a.at-b.at).forEach(g=>{
+    const T=g.t.map(ids=>ids.filter(P)).filter(x=>x.length);if(T.length<2)return;
+    const tr=T.map(ids=>ids.reduce((a,id)=>a+get(id),0)/ids.length),d=T.map(()=>0);
+    for(let i=0;i<T.length;i++)for(let j=0;j<T.length;j++){if(i===j)continue;const E=1/(1+Math.pow(10,(tr[j]-tr[i])/400)),S=i<j?1:0;d[i]+=K/(T.length-1)*(S-E);}
+    T.forEach((ids,i)=>ids.forEach(id=>{R[id]=get(id)+d[i];last[id]=d[i];n[id]=(n[id]||0)+1;peak[id]=Math.max(peak[id]||1000,R[id]);}));
+  });
+  return {R,last,n,peak};
+}
+function grupos(order,score,low){// agrupa empates
+  const ids=order.slice().sort((a,b)=>low?score[a]-score[b]:score[b]-score[a]),out=[];
+  ids.forEach(id=>{const l=out[out.length-1];if(l&&score[l[0]]===score[id])l.push(id);else out.push([id]);});return out;
+}
+function eloGames(k){
+  if(k==='dardos')return D.dardos.games.map(g=>{const w=gWinners(g);let rest=g.order.filter(id=>!w.includes(id)),sc={};
+      if(g.score)rest.forEach(id=>sc[id]=g.score[id]||0);else{try{const c=computeGame(g);rest.forEach(id=>sc[id]=-(c.rem[id]||0));}catch(e){rest.forEach(id=>sc[id]=0);}}
+      return {at:g.createdAt,t:[w].concat(grupos(rest,sc))};});
+  if(k==='catan')return D.catan.games.map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{})}));
+  if(k==='mus')return D.mus.games.filter(g=>g.winner).map(g=>({at:g.createdAt,t:g.winner==='a'?[g.a.ids||[],g.b.ids||[]]:[g.b.ids||[],g.a.ids||[]]}));
+  if(k==='marcador')return D.marcador.games.map(g=>({at:g.createdAt,t:grupos(g.order,g.final||{},g.low)}));
+  return [];
+}
+function eloIcon(k,id,s){return k==='dardos'?diana(P(id),s):k==='mus'?carta(P(id),s+4):k==='catan'?ciudad(caLast(id),s):chip(P(id),s);}
+function eloLista(k,R,last,n,peak){
+  const ids=Object.keys(R).filter(P).sort((a,b)=>R[b]-R[a]);
+  if(!ids.length)return vacioH('📈','El ELO aparece cuando guardes partidas.');
+  const dl=d=>d==null?'':'<small class="'+(d>0.5?'gain':d<-0.5?'loss':'zero')+'">'+(d>0.5?'▲':d<-0.5?'▼':'')+nf0.format(Math.abs(d))+'</small>';
+  return '<div class="card flush lista">'+ids.map((id,i)=>'<div class="item elo-r"><span class="rank">'+(i+1)+'</span>'+eloIcon(k,id,30)+'<b style="flex:1">'+esc(pName(id))+'</b><span class="r"><span class="big">'+nf0.format(R[id])+'</span>'+dl(last[id])+'<small class="ayuda">'+plural(n[id],k==='poker'?'noche':'partida',k==='poker'?'noches':'partidas')+' · máx. '+nf0.format(peak[id])+'</small></span></div>').join('')+'</div>';
+}
+function eloH(k){const e=eloRun(eloGames(k));return eloLista(k,e.R,e.last,e.n,e.peak);}
 function statsDe(id){
   const r=[],pct=(w,g)=>g?Math.round(w/g*100)+'%':'—';
   const d=dStats(id);if(d.games)r.push({k:'dardos',n:'Dardos',g:d.games,w:d.wins,x:'Media '+nf1.format(d.avg)+(d.t180?' · '+d.t180+'×180':'')});
@@ -816,10 +849,10 @@ function hitFromPoint(x,y){
   return {n:SEG[i],m:m===1?geo:m,t:tt,r,q:1};
 }
 VIEWS.dardos=()=>{
-  const subs=[['jugar','Jugar'+(D.dardos.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores']];
+  const subs=[['jugar','Jugar'+(D.dardos.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores'],['elo','ELO']];
   const t=R.t||'jugar';let body;
-  if(t==='partidas')body=dPartidas();else if(t==='stats')body=dJugadores();else body=D.dardos.live?dPlay():dSetup();
-  return {html:header('🎯 Dardos',subs)+'<main>'+body+'</main>'};
+  if(t==='elo')body=eloH('dardos');else if(t==='partidas')body=dPartidas();else if(t==='stats')body=dJugadores();else body=D.dardos.live?dPlay():dSetup();
+  return {html:header('Dardos',subs)+'<main>'+body+'</main>'};
 };
 function dSetup(){
   const st=UI.dd;st.ids=st.ids.filter(P);st.bo=st.bo||1;
@@ -1196,12 +1229,28 @@ function potOf(s){const inv={};let pot=0;Object.keys(s.results).forEach(id=>{con
 UI.pk={draft:null,period:'all',elo:'gambit',pay:null};
 function newDraft(){return {id:null,date:todayISO(),note:'',vals:{},buys:{},sel:pkPlayers().map(p=>p.id)};}
 VIEWS.poker=()=>{
-  const subs=[['resumen','Resumen'],['partidas','Partidas'],['deudas','Deudas'],['elo','ELO']];
-  const t=R.t||'resumen';
-  let v;
-  if(t==='partidas')v=pkPartidas();else if(t==='deudas')v=pkDeudas();else if(t==='elo')v=pkElo();else v=pkResumen();
-  return {html:header('♠️ Póker',subs)+'<main>'+v+'</main>'};
+  const subs=[['jugar','Jugar'],['partidas','Partidas'],['stats','Jugadores'],['deudas','Deudas'],['elo','ELO']];
+  const t=R.t||'jugar';let v;
+  if(t==='partidas')v=pkPartidas();else if(t==='deudas')v=pkDeudas();else if(t==='elo')v=pkElo();else if(t==='stats')v=pkJugadores();else v=pkJugar();
+  return {html:header('Póker',subs)+'<main>'+v+'</main>'};
 };
+function pkJugar(){
+  if(!UI.pk.draft)UI.pk.draft=newDraft();
+  return pkForm();
+}
+function pkJugadores(){
+  const ps=pkPlayers();if(!ps.length)return vacioH('📊','Aquí verás a cada jugador cuando guardes noches.');
+  UI.pk.openP=UI.pk.openP||{};
+  const st={};ps.forEach(p=>st[p.id]={n:0,t:0,w:0,best:null,worst:null});
+  PK().sessions.forEach(s=>Object.keys(s.results).forEach(id=>{const x=st[id];if(!x)return;const v=s.results[id];x.n++;x.t=round2(x.t+v);if(v>0)x.w++;x.best=x.best==null?v:Math.max(x.best,v);x.worst=x.worst==null?v:Math.min(x.worst,v);}));
+  const ord=UI.pk.sortP||'bal',cmp=(a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'});
+  ps.sort(ord==='az'?cmp:ord==='za'?(a,b)=>cmp(b,a):(a,b)=>st[b.id].t-st[a.id].t);
+  return '<div data-buscable="pk-stats">'+buscaH('pk-stats','Buscar jugador…')+
+    '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['bal','💰 Balance'],['az','A → Z'],['za','Z → A']].map(([k,t])=>'<button type="button" data-act="pk-sortp" data-v="'+k+'" aria-pressed="'+(ord===k)+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{const x=st[p.id],op=!!UI.pk.openP[p.id];
+      return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="pk-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'">'+chip(p,30)+'<b style="flex:1;text-align:left">'+esc(p.name)+'</b><b class="'+amtClass(x.t)+'">'+smoney(x.t)+'</b><span class="flecha">▾</span></button>'+
+        (op?'<div class="am-body"><dl class="pc">'+[['Noches',x.n],['En positivo',x.w+' ('+Math.round(x.w/x.n*100)+'%)'],['Media','<span class="'+amtClass(x.t/x.n)+'">'+smoney(x.t/x.n)+'</span>'],['Mejor noche','<span class="'+amtClass(x.best)+'">'+smoney(x.best)+'</span>'],['Peor noche','<span class="'+amtClass(x.worst)+'">'+smoney(x.worst)+'</span>']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>':'')+'</article>';}).join('')+'</div></div>';
+}
 function filterPeriod(list){
   const p=UI.pk.period;if(p==='all')return list;
   if(p==='year'){const y=todayISO().slice(0,4);return list.filter(s=>s.date.slice(0,4)===y);}
@@ -1259,24 +1308,19 @@ function pkForm(){
   const d=UI.pk.draft,info=draftInfo();
   const rows=d.sel.map(pid=>'<div class="frow"><label class="who" for="pv-'+esc(pid)+'">'+chip(P(pid),28)+'<span>'+esc(pName(pid))+'</span></label><input id="pv-'+esc(pid)+'" type="text" inputmode="text" autocomplete="off" placeholder="0" data-pv="'+esc(pid)+'" value="'+esc(d.vals[pid]||'')+'" aria-label="Ganancia o pérdida de '+esc(pName(pid))+'"><button type="button" data-act="pk-fill" data-pid="'+esc(pid)+'" aria-label="Rellenar con lo que falta">=</button></div>').join('');
   const buys=d.sel.map(pid=>{const c=d.buys[pid]||{};return '<div class="frow" style="grid-template-columns:minmax(0,1fr) 90px 90px">'+whoH(pid,24)+'<input type="text" inputmode="decimal" placeholder="buy-in" data-pb="buyin" data-pid="'+esc(pid)+'" value="'+esc(c.buyin||'')+'" aria-label="Buy-in de '+esc(pName(pid))+'"><input type="text" inputmode="decimal" placeholder="rebuys" data-pb="rebuy" data-pid="'+esc(pid)+'" value="'+esc(c.rebuy||'')+'" aria-label="Rebuys de '+esc(pName(pid))+'"></div>';}).join('');
-  return '<form class="card" id="pk-form" data-form="pk"><h3>'+(d.id?'Editar noche':'Nueva noche')+'</h3>'+
-    '<p class="campo">Quién jugó</p>'+pickH(d.sel,'pk-pick')+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><p class="campo">Fecha</p><input id="pk-date" type="date" value="'+esc(d.date)+'"></div><div><p class="campo">Nota</p><input id="pk-note" type="text" maxlength="60" placeholder="Casa de…" value="'+esc(d.note)+'"></div></div>'+
-    (d.sel.length?'<p class="campo">Ganado (+) o perdido (−)</p><p class="ayuda" style="margin-bottom:8px">Vale una resta, como 35-20. El botón = pone lo que falta para cuadrar.</p><div style="display:grid;gap:8px">'+rows+'</div>'+
-    '<details style="margin-top:14px"><summary>Buy-in y rebuys (opcional)</summary><p>Lo que puso cada uno al entrar y al recomprar. Para varios rebuys suma: 3,5+3,5.</p><div style="display:grid;gap:8px;margin-top:10px">'+buys+'</div></details>':'')+
+  return '<form class="card" id="pk-form" data-form="pk"><h3>'+(d.id?'Editar noche':'¿Quién juega?')+'</h3><div style="margin-top:12px">'+pickH(d.sel,'pk-pick')+'</div>'+
+    '<div hidden><input id="pk-date" type="date" value="'+esc(d.date)+'"></div>'+
+    (d.sel.length?'<p class="campo">Ganado (+) o perdido (−)</p><div style="display:grid;gap:8px">'+rows+'</div>':'')+
     '<p id="pk-status" class="status '+info.kind+'" style="margin-top:12px">'+esc(info.status)+'</p>'+
     '<div class="fila" style="margin-top:10px"><button class="btn" id="pk-save" type="submit"'+(info.ok?'':' disabled')+'>'+(d.id?'Guardar cambios':'Guardar noche')+'</button>'+(d.id?'<button type="button" class="btn sm" data-act="pk-cancel">Cancelar</button>':'')+'</div></form>';
 }
 function pkPartidas(){
-  if(D.players.length<2)return vacioH('👥','Necesitas al menos dos amigos para apuntar una noche.','<a class="btn" href="#/amigos">Añadir amigos</a>');
-  if(!UI.pk.draft)UI.pk.draft=newDraft();
-  const all=sorted().reverse();
-  const hist=all.length?'<div class="card flush lista">'+all.map(s=>{
-    const po=potOf(s);
-    const res=Object.keys(s.results).sort((a,b)=>s.results[b]-s.results[a]).map(pid=>'<span class="res'+(s.results[pid]>0?' w':'')+'">'+chip(P(pid),24)+esc(pName(pid))+' <b class="'+amtClass(s.results[pid])+'">'+smoney(s.results[pid])+'</b></span>').join('');
-    return '<article class="sess"><div class="fila" style="justify-content:space-between"><div><b>'+fechaH(s.date)+'</b>'+(s.note?' <span class="muted">· '+esc(s.note)+'</span>':'')+'<br><small class="muted">Bote '+money(po.pot)+'</small></div><div class="fila"><button type="button" class="btn sm" data-act="pk-edit" data-id="'+esc(s.id)+'">Editar</button><button type="button" class="link rojo" data-act="pk-del" data-id="'+esc(s.id)+'">Borrar</button></div></div><div class="res-wrap">'+res+'</div></article>';
-  }).join('')+'</div>':'';
-  return pkForm()+(hist?'<h3 class="h3" style="margin-top:6px">Historial</h3>'+hist:'');
+  const all=sorted().reverse();if(!all.length)return vacioH('♠️','Las noches que guardes saldrán aquí.');
+  UI.pk.open=UI.pk.open||{};
+  return '<div class="card flush lista">'+all.map(s=>{const ids=Object.keys(s.results).sort((a,b)=>s.results[b]-s.results[a]),op=!!UI.pk.open[s.id],w=ids[0];
+    return '<article><button type="button" class="plegable" data-act="pk-open" data-id="'+esc(s.id)+'" aria-expanded="'+op+'"><div class="pl-top"><span class="who">'+chip(P(w),28)+'<b>'+esc(pName(w))+'</b></span><b class="gain">'+smoney(s.results[w])+'</b><span class="flecha">▾</span></div>'+
+      '<div class="pl-res">'+ids.slice(1).map(id=>'<span class="res">'+esc(pName(id))+' <b class="'+amtClass(s.results[id])+'">'+smoney(s.results[id])+'</b></span>').join('')+'</div></button>'+
+      (op?'<div class="fila" style="padding:0 16px 14px"><button type="button" class="btn sm" data-act="pk-edit" data-id="'+esc(s.id)+'">Editar</button><button type="button" class="link rojo" data-act="pk-del" data-id="'+esc(s.id)+'">Borrar</button></div>':'')+'</article>';}).join('')+'</div>';
 }
 function pkDeudas(){
   const all=sorted();
@@ -1285,7 +1329,7 @@ function pkDeudas(){
   const total=xf.reduce((a,t)=>a+t.cents,0);
   const pend='<div class="card flush"><div style="padding:14px 16px 0"><h3>Falta por pagar</h3><p class="ayuda" style="margin-top:4px">'+(xf.length?'Quedan <b>'+money(total/100)+'</b> en '+plural(xf.length,'pago','pagos')+'.':'Todo pagado. Nadie debe nada.')+'</p></div><div class="lista" style="margin-top:6px">'+
     xf.map(t=>'<div class="xfer">'+whoH(t.from)+'<span class="muted">paga a</span>'+whoH(t.to)+'<span class="amt">'+money(t.cents/100)+'</span><div class="fila" style="width:100%"><button type="button" class="btn sm" data-act="pk-payfull" data-from="'+esc(t.from)+'" data-to="'+esc(t.to)+'" data-c="'+t.cents+'">✓ Pagado</button><button type="button" class="btn sm" data-act="pk-payedit" data-from="'+esc(t.from)+'" data-to="'+esc(t.to)+'" data-c="'+t.cents+'">Otro importe</button></div></div>').join('')+'</div>'+
-    (xf.length?'<div style="padding:0 16px 16px"><button type="button" class="btn sm" data-act="pk-copy">📋 Copiar resumen</button></div>':'')+'</div>';
+    '</div>';
   const pd=UI.pk.pay||{from:'',to:'',amount:'',date:todayISO()};UI.pk.pay=pd;
   const opts=sel=>'<option value="">Elige…</option>'+D.players.map(p=>'<option value="'+esc(p.id)+'"'+(sel===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join('');
   const form='<form class="card" id="pk-payform" data-form="pkpay"><h3>Registrar un pago</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><p class="campo">Quién paga</p><select id="pay-from">'+opts(pd.from)+'</select></div><div><p class="campo">A quién</p><select id="pay-to">'+opts(pd.to)+'</select></div><div><p class="campo">Importe</p><input id="pay-amount" type="text" inputmode="decimal" placeholder="0,00" value="'+esc(pd.amount)+'"></div><div><p class="campo">Fecha</p><input id="pay-date" type="date" value="'+esc(pd.date)+'"></div></div><div style="margin-top:14px"><button class="btn" type="submit">Guardar pago</button></div></form>';
@@ -1293,25 +1337,12 @@ function pkDeudas(){
   const bal='<div class="card flush"><div style="padding:14px 16px 4px"><h3>Balance de cada uno</h3></div><div class="lista">'+ids.map(id=>'<div class="item">'+whoH(id)+'<span class="r"><b class="'+amtClass(b[id])+'">'+smoney(b[id]/100)+'</b><small>Partidas '+smoney((base[id]||0)/100)+'</small></span></div>').join('')+'</div></div>';
   const pays=PK().payments.slice().sort((a,c)=>c.date.localeCompare(a.date)||c.createdAt-a.createdAt);
   const hist=pays.length?'<div class="card flush"><div style="padding:14px 16px 4px"><h3>Pagos hechos</h3></div><div class="lista">'+pays.map(x=>'<div class="xfer">'+whoH(x.from,24)+'<span class="muted">pagó a</span>'+whoH(x.to,24)+'<span class="amt" style="font-size:18px">'+money(x.amount)+'</span><div class="fila" style="width:100%;justify-content:space-between"><small class="muted">'+fechaH(x.date)+'</small><button type="button" class="link rojo" data-act="pk-paydel" data-id="'+esc(x.id)+'">Borrar</button></div></div>').join('')+'</div></div>':'';
-  return pend+form+bal+hist;
+  return pend;
 }
 function pkElo(){
-  const all=sorted(),ps=pkPlayers();
-  if(!all.length)return vacioH('📈','El ranking aparece cuando hay noches apuntadas.');
-  const c=PK().config,elo=computeElo(ps,all,c.base,c.ref),pk=computePeak(ps,all,c.base,stake());
-  const sys=UI.pk.elo==='peak'?pk:elo;
-  const ranked=ps.slice().sort((a,b)=>sys.rating[b.id]-sys.rating[a.id]);
-  const dl=d=>d==null?'—':'<span class="'+(d>0.5?'gain':d<-0.5?'loss':'zero')+'">'+(d>0.5?'▲ ':d<-0.5?'▼ ':'')+nf0.format(Math.abs(d))+'</span>';
-  const seg='<div class="seg">'+[['gambit','Gambit'],['peak','PeakGTO']].map(o=>'<button type="button" data-act="pk-elo" data-v="'+o[0]+'" aria-pressed="'+(UI.pk.elo===o[0])+'">'+o[1]+'</button>').join('')+'</div>';
-  const tbl='<div class="card flush scroll"><table class="tbl"><thead><tr><th>#</th><th class="l">Jugador</th><th>ELO</th><th>Última</th><th>Máximo</th><th>Noches</th></tr></thead><tbody>'+ranked.map((p,i)=>{
-    const prov=UI.pk.elo!=='peak'&&elo.rd[p.id]>ELO_PROV;
-    return '<tr><td><span class="rank">'+(i+1)+'</span></td><td class="l">'+whoH(p.id)+'</td><td><span class="big">'+nf0.format(sys.rating[p.id])+(prov?'?':'')+'</span></td><td>'+dl(sys.last[p.id])+'</td><td>'+nf0.format(sys.peak[p.id])+'</td><td>'+sys.played[p.id]+'</td></tr>';}).join('')+'</tbody></table></div>';
-  const labels=['Inicio'].concat(all.map(s=>dfShort.format(parseISO(s.date))));
-  const series=ranked.map(p=>({color:CHIPHEX[colorIdx(p)],data:sys.history.map(h=>h[p.id])}));
-  const chart='<div class="card"><h3>Evolución</h3><div style="margin-top:10px">'+lineChart(series,labels,v=>nf0.format(v),false)+'</div>'+leyenda(ranked)+'</div>';
-  const how='<div class="card"><details><summary>Cómo se calcula</summary><p><b>Gambit</b> funciona como chess.com (Glicko): cada noche se compara a cada jugador con cada uno de los demás, y cuenta por cuánto ganas, no solo si ganas. Las primeras noches mueven mucho el ELO; mientras se calibra lleva un «?». Si acabas la noche ganando dinero tu ELO sube, y si pierdes, baja.</p><p><b>PeakGTO</b> sigue E′ = E + B + EMC: quien hace el mejor resultado de la noche suma un bonus; el resto pierde según lo lejos que quedó del mejor, medido en apuestas de '+money(stake())+'.</p>'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><div><p class="campo">ELO inicial</p><input id="pk-base" type="number" inputmode="numeric" value="'+c.base+'"></div><div><p class="campo">Apuesta por noche ('+esc(cur())+')</p><input id="pk-stake" type="number" inputmode="decimal" step="0.5" value="'+stake()+'"></div></div></details></div>';
-  return seg+tbl+chart+how;
+  const all=sorted(),ps=pkPlayers();if(!all.length)return vacioH('📈','El ELO aparece cuando guardes noches.');
+  const c=PK().config,e=computeElo(ps,all,c.base,c.ref),R={},n={};ps.forEach(p=>{if(e.played[p.id]){R[p.id]=e.rating[p.id];n[p.id]=e.played[p.id];}});
+  return eloLista('poker',R,e.last,n,e.peak);
 }
 function pkSave(){
   const info=draftInfo();if(!info.ok)return;
@@ -1360,9 +1391,9 @@ function winsTable(k){
   return '<div class="card flush"><div style="padding:14px 16px 4px"><h3>Victorias</h3></div><div class="lista">'+ids.map((id,i)=>'<div class="item"><span class="rank">'+(i+1)+'</span>'+whoH(id)+'<span class="r"><b class="big">'+(w[id]||0)+'</b><small>de '+n[id]+'</small></span></div>').join('')+'</div></div>';
 }
 VIEWS.marcador=()=>{
-  const subs=[['jugar','Jugar'+(D.marcador.live?' ●':'')],['partidas','Partidas']];
+  const subs=[['jugar','Jugar'+(D.marcador.live?' ●':'')],['partidas','Partidas'],['elo','ELO']];
   const t=R.t||'jugar';let body;
-  if(t==='partidas')body=winsTable('marcador')+histGames('marcador',g=>plural(g.rounds.length,'ronda','rondas')+(g.low?' · gana el que menos':''));
+  if(t==='elo')body=eloH('marcador');else if(t==='partidas')body=winsTable('marcador')+histGames('marcador',g=>plural(g.rounds.length,'ronda','rondas')+(g.low?' · gana el que menos':''));
   else if(!D.marcador.live){
     const s=UI.mc;s.ids=s.ids.filter(P);
     body='<div class="card"><h3>Nueva partida</h3><p class="campo">Juego</p><input id="mc-name" type="text" maxlength="30" placeholder="Catan, Uno, Virus…" value="'+esc(s.name)+'"><p class="campo">Jugadores</p>'+pickH(s.ids,'mc-pick')+
@@ -1377,7 +1408,7 @@ VIEWS.marcador=()=>{
       (fin?'':'<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="mc-round">Apuntar ronda</button>'+(g.rounds.length?'<button type="button" class="btn sm" data-act="mc-undo">Deshacer</button>':'')+'</div>')+'</div>'+
       roundsTable(g)+'<div class="fila" style="justify-content:space-between">'+(fin?'':'<button type="button" class="btn sec" data-act="mc-save"'+(g.rounds.length?'':' disabled')+'>Terminar y guardar</button>')+'<button type="button" class="link rojo" data-act="mc-quit">Abandonar</button></div>';
   }
-  return {html:header('📋 Marcador',subs)+'<main>'+body+'</main>'};
+  return {html:header('Marcador',subs)+'<main>'+body+'</main>'};
 };
 function chState(g){
   // Chinchón: suma puntos; quien pasa del límite queda eliminado (o se reengancha con la puntuación más alta de los que siguen)
@@ -1411,9 +1442,9 @@ const caN=g=>g.order.length;
 function caNSeg(key){const v=UI.ca[key];return '<div class="seg" role="group" aria-label="Número de jugadores">'+[[0,'Todas'],[2,'2 jug.'],[3,'3 jug.'],[4,'4 jug.']].map(([n,t])=>'<button type="button" data-act="ca-n" data-k="'+key+'" data-v="'+n+'" aria-pressed="'+(v===n)+'">'+t+'</button>').join('')+'</div>';}
 function caStats(id,games){const x={g:0,w:0,pts:0,best:0,ruta:0,ejer:0,ciu:0};games.forEach(g=>{if(!g.order.includes(id))return;x.g++;if(g.ranking[0]===id)x.w++;const f=g.final[id]||0;x.pts+=f;x.best=Math.max(x.best,f);if(g.ruta===id)x.ruta++;if(g.ejer===id)x.ejer++;x.ciu+=(g.p&&g.p[id]?g.p[id].ciu:0);});x.avg=x.g?x.pts/x.g:0;return x;}
 VIEWS.catan=()=>{
-  const subs=[['jugar','Jugar'+(D.catan.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores']];
+  const subs=[['jugar','Jugar'+(D.catan.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores'],['elo','ELO']];
   const t=R.t||'jugar';let body;
-  if(t==='partidas'){
+  if(t==='elo')body=eloH('catan');else if(t==='partidas'){
     const nf=UI.ca.nf,list=D.catan.games.filter(g=>!nf||caN(g)===nf).sort((a,b)=>b.createdAt-a.createdAt);
     body=caNSeg('nf')+(list.length?'<div class="card flush lista">'+list.map(g=>{const open=!!UI.ca.open[g.id],w=g.ranking[0];
       let bd='';
@@ -1471,7 +1502,7 @@ VIEWS.catan=()=>{
     const hist=g.rolls.length?'<div class="card"><h3>Dados · '+plural(g.rolls.length,'tirada','tiradas')+'</h3><div class="histo">'+Object.keys(cnt).map(k=>'<div class="'+(k==='7'?'s7':'')+'"><span>'+(cnt[k]||'')+'</span><i style="height:'+(cnt[k]/mx*70)+'px"></i>'+k+'</div>').join('')+'</div></div>':'';
     body=top+cards+hist+'<div><button type="button" class="link rojo" data-act="ca-quit">Abandonar partida</button></div>';
   }
-  return {html:header('🏝️ Catan',subs)+'<main>'+body+'</main>'};
+  return {html:header('Catan',subs)+'<main>'+body+'</main>'};
 };
 VIEWS.chinchon=()=>{
   const subs=[['jugar','Jugar'+(D.chinchon.live?' ●':'')],['partidas','Partidas']];
@@ -1540,9 +1571,9 @@ function manoH(g){const se=musSeats(g);if(!se)return '';const id=se[(g.mano||0)%
   return '<div class="mano"'+(cor?' style="box-shadow:0 0 0 3px var(--gold)"':'')+'>'+carta(P(id),36)+'<div style="flex:1"><div class="lab">'+(cor?'1ª mano · corrido sin señas 🤐':'Es mano'+(g.manos?' · mano '+(g.manos+1):''))+'</div><b>'+esc(pName(id))+'</b></div><button type="button" class="btn sm" data-act="mu-mano">Siguiente mano →</button></div>';}
 function musName(g,t){const x=g[t];return x.name||(x.ids&&x.ids.length?x.ids.map(pName).join(' y '):(t==='a'?'Nosotros':'Ellos'));}
 VIEWS.mus=()=>{
-  const subs=[['jugar','Jugar'+(D.mus.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores']];
+  const subs=[['jugar','Jugar'+(D.mus.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores'],['elo','ELO']];
   const t=R.t||'jugar';let body;
-  if(t==='partidas'){
+  if(t==='elo')body=eloH('mus');else if(t==='partidas'){
     const list=D.mus.games.slice().sort((a,b)=>b.createdAt-a.createdAt);UI.mus.open=UI.mus.open||{};
     body=list.length?'<div class="card flush lista">'+list.map(g=>{const w=g.winner,open=!!UI.mus.open[g.id],v=musVacas(g);
       const fila=k=>'<tr class="'+(k===w?'gana':'')+'"><th>'+(k===w?'<span class="saque">🏆</span>':'<span class="saque"></span>')+'<i class="pt '+k+'"></i>'+esc(musName(g,k))+'</th>'+v.map(x=>'<td class="'+(x.w===k?'won':'')+'">'+x[k].length+'</td>').join('')+'</tr>';
@@ -1588,7 +1619,7 @@ VIEWS.mus=()=>{
         (se.mano?'<p class="campo">¿Quién está a la derecha de '+esc(pName(se.mano))+'?</p><div class="fila">'+opp.map(id=>btn(id,'mu-esder',se.der===id)).join('')+'</div>':'')+
         mesa+'<div style="margin-top:16px"><button type="button" class="btn full" data-act="mu-sentar"'+(se.mano&&se.der?'':' disabled')+'>A jugar · corrido sin señas 🤐</button></div></div>'+
         '<div><button type="button" class="link rojo" data-act="mu-quit">Abandonar</button></div>';
-      return {html:header('🂡 Mus',subs)+'<main>'+body+'</main>'};
+      return {html:header('Mus',subs)+'<main>'+body+'</main>'};
     }
     const eq=t=>{const x=s[t];return '<div class="equipo '+t+'"><div class="nom">'+esc(musName(g,t))+'</div><div class="pts num">'+x.p+'</div><div class="piedras" aria-label="'+x.p+' tantos">'+piedras(x.p)+'</div><div class="meta">Juegos</div><div class="marcas">'+('●'.repeat(x.j)+'○'.repeat(Math.max(0,g.juegos-x.j)))+'</div><div class="meta">Vacas</div><div class="marcas">'+('🐄'.repeat(x.v)||'<span class="ayuda">—</span>')+'</div>'+
       (s.winner?'':'<div class="botes"><button type="button" data-act="mu-add" data-t="'+t+'" data-n="1">+1</button><button type="button" data-act="mu-add" data-t="'+t+'" data-n="2">+2</button><button type="button" data-act="mu-add" data-t="'+t+'" data-n="3">+3</button><button type="button" data-act="mu-add" data-t="'+t+'" data-n="5">+5</button><button type="button" data-act="mu-add" data-t="'+t+'" data-n="-1">−1</button></div><form class="mu-num" data-form="mu-num" data-t="'+t+'"><input type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="40" placeholder="Tantos" aria-label="Tantos para '+esc(musName(g,t))+'"><button type="submit" class="btn sm">Sumar tantos</button></form><div class="botes"><button type="button" class="ord" data-act="mu-ord" data-t="'+t+'">Órdago ganado</button></div>')+'</div>';};
@@ -1596,7 +1627,7 @@ VIEWS.mus=()=>{
       (s.winner?'':manoH(g))+'<div class="mus">'+eq('a')+eq('b')+'</div><p class="ayuda" style="text-align:center">A '+g.target+' · '+g.juegos+' juegos la vaca · '+g.vacas+' vacas</p>'+
       '<div class="fila" style="justify-content:space-between">'+(g.log.length?'<button type="button" class="btn sm" data-act="mu-undo">↩︎ Deshacer</button>':'<span></span>')+'<button type="button" class="link rojo" data-act="mu-quit">Abandonar</button></div>';
   }
-  return {html:header('🂡 Mus',subs)+'<main>'+body+'</main>'};
+  return {html:header('Mus',subs)+'<main>'+body+'</main>'};
 };
 
 /* =====================================================================
@@ -1652,7 +1683,7 @@ VIEWS.azar=()=>{
     '<div style="margin-top:12px"><button type="button" class="btn full sec" data-act="az-eq"'+(s.sel.length>=s.neq?'':' disabled')+'>Sortear equipos</button></div></div>'+
     '<div class="card"><h3>🔢 Número al azar</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><p class="campo">Desde</p><input id="az-min" type="number" inputmode="numeric" value="'+s.min+'"></div><div><p class="campo">Hasta</p><input id="az-max" type="number" inputmode="numeric" value="'+s.max+'"></div></div>'+(s.num!=null?'<p class="resultado '+an+'" style="margin-top:14px">'+s.num+'</p>':'')+'<div style="margin-top:12px"><button type="button" class="btn full sec" data-act="az-num">Sacar número</button></div></div>';
   s.anim=0;
-  return {html:header('🪙 Sorteos y dados')+'<main>'+body+'</main>'};
+  return {html:header('Moneda y dados')+'<main>'+body+'</main>'};
 };
 
 /* =====================================================================
@@ -1708,13 +1739,16 @@ app.addEventListener('click',e=>{
     case 'dd-del':if(confirm('¿Borrar esta partida?')){D.dardos.games=D.dardos.games.filter(g=>g.id!==id);save();render();}break;
     case 'dd-gif':{const g=D.dardos.games.find(x=>x.id===id);if(g)exportGif(g,pid);break;}
     /* póker */
+    case 'pk-open':UI.pk.open[id]=!UI.pk.open[id];render();break;
+    case 'pk-openp':UI.pk.openP[pid]=!UI.pk.openP[pid];render();break;
+    case 'pk-sortp':UI.pk.sortP=v;render();break;
     case 'pk-period':UI.pk.period=v;render();break;
     case 'pk-elo':UI.pk.elo=v;render();break;
     case 'pk-pick':togglePick(UI.pk.draft.sel,pid);render();break;
     case 'pk-fill':{const d=UI.pk.draft;let c=0;d.sel.forEach(x=>{if(x===pid)return;const n=parseAmount(d.vals[x]);if(n!==null&&!Number.isNaN(n))c+=Math.round(n*100);});d.vals[pid]=c===0?'0':String(round2(-c/100)).replace('.',',');const inp=document.getElementById('pv-'+pid);if(inp)inp.value=d.vals[pid];pkUpdateStatus();break;}
     case 'pk-cancel':UI.pk.draft=null;render();break;
     case 'pk-edit':{const s=PK().sessions.find(x=>x.id===id);if(!s)break;const vals={},buys={};Object.keys(s.results).forEach(k=>vals[k]=String(s.results[k]).replace('.',','));Object.keys(s.buys||{}).forEach(k=>buys[k]={buyin:s.buys[k].buyin?String(s.buys[k].buyin).replace('.',','):'',rebuy:s.buys[k].rebuy?String(s.buys[k].rebuy).replace('.',','):''});
-      UI.pk.draft={id,date:s.date,note:s.note||'',vals,buys,sel:Object.keys(s.results).filter(P)};render();window.scrollTo(0,0);break;}
+      UI.pk.draft={id,date:s.date,note:s.note||'',vals,buys,sel:Object.keys(s.results).filter(P)};if(location.hash==='#/poker'||location.hash==='#/poker/jugar')render();else location.hash='#/poker/jugar';window.scrollTo(0,0);break;}
     case 'pk-del':if(confirm('¿Borrar esta noche?')){PK().sessions=PK().sessions.filter(s=>s.id!==id);if(UI.pk.draft&&UI.pk.draft.id===id)UI.pk.draft=null;save();render();}break;
     case 'pk-payfull':PK().payments.push({id:uid(),from:t.dataset.from,to:t.dataset.to,amount:round2(+t.dataset.c/100),date:todayISO(),createdAt:Date.now()});save();toast('Pago registrado.');render();break;
     case 'pk-payedit':UI.pk.pay={from:t.dataset.from,to:t.dataset.to,amount:String(round2(+t.dataset.c/100)).replace('.',','),date:todayISO()};render();{const f=$('#pk-payform');if(f)f.scrollIntoView({block:'center'});}break;
