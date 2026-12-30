@@ -232,6 +232,25 @@ dl{margin:0}
 .flecha{font-size:18px;color:var(--soft);flex:none}
 .pl-body{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px}
 .lista>[hidden]{display:none!important}
+.cat-p{background:var(--card);border-radius:20px;padding:14px;border:2px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.cat-p.turno{border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
+.cat-h{display:flex;align-items:center;gap:10px}.cat-h .nm{font:900 20px/1.1 Archivo,system-ui,sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cat-pts{font:900 40px/1 Archivo,system-ui,sans-serif;font-stretch:118%}.cat-pts small{font-size:15px;color:var(--soft);font-weight:800}
+.cat-row{display:grid;grid-template-columns:1fr 46px 40px 46px;align-items:center;gap:6px;font-weight:800}
+.cat-row b{text-align:center;font:900 22px/1 Archivo,system-ui,sans-serif}
+.cat-row button{min-height:44px;border-radius:14px;background:var(--paper);border:2px solid var(--line);font:900 22px/1 Archivo,system-ui,sans-serif}
+.cat-row button:active{background:var(--line)}
+.cat-b{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cat-b button{min-height:46px;border-radius:14px;border:2px dashed var(--line);background:transparent;font-weight:800;font-size:15px;color:var(--soft)}
+.cat-b button[aria-pressed=true]{border:2px solid var(--ink);background:var(--gold);color:var(--ink)}
+.cdados{display:flex;align-items:center;gap:10px}
+.cdado{width:54px;height:54px;border-radius:14px;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;font:900 30px/1 Archivo,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink)}
+.cdado.r{background:var(--red);color:#fff}
+.dsum{font:900 44px/1 Archivo,system-ui,sans-serif}.dsum.siete{color:var(--red)}
+.histo{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;align-items:end;height:90px;margin-top:6px}
+.histo div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;font-weight:800;color:var(--soft)}
+.histo i{display:block;width:100%;background:var(--felt2);border-radius:6px 6px 2px 2px;min-height:2px}
+.histo .s7 i{background:var(--red)}
 #modal{position:fixed;inset:0;z-index:40;background:#0A1A14b0;display:grid;place-items:center;padding:16px}
 .m-box{background:var(--card);border-radius:22px;padding:18px;width:min(100%,440px);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .m-box img{width:100%;border-radius:14px;display:block}
@@ -295,12 +314,12 @@ const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone
 function vacio(){return {v:1,players:[],
   dardos:{games:[],live:null},
   poker:{sessions:[],payments:[],config:{base:1000,ref:0,cur:'€',stake:3}},
-  marcador:{games:[],live:null},mus:{games:[],live:null},chinchon:{games:[],live:null},parchis:{games:[],live:null},
+  marcador:{games:[],live:null},mus:{games:[],live:null},chinchon:{games:[],live:null},parchis:{games:[],live:null},catan:{games:[],live:null},
   copia:0};}
 function limpia(x){
   const o=vacio();if(!x||typeof x!=='object')return o;
   if(Array.isArray(x.players))o.players=x.players.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({id:p.id,name:p.name.slice(0,24),color:Number.isInteger(p.color)?p.color:7,createdAt:Number(p.createdAt)||0}));
-  ['dardos','marcador','mus','chinchon','parchis'].forEach(k=>{const v=x[k];if(v&&typeof v==='object'){o[k].games=Array.isArray(v.games)?v.games.filter(g=>g&&g.id):[];o[k].live=v.live&&typeof v.live==='object'?v.live:null;}});
+  ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{const v=x[k];if(v&&typeof v==='object'){o[k].games=Array.isArray(v.games)?v.games.filter(g=>g&&g.id):[];o[k].live=v.live&&typeof v.live==='object'?v.live:null;}});
   if(x.poker&&typeof x.poker==='object'){
     o.poker.sessions=Array.isArray(x.poker.sessions)?x.poker.sessions.map(validSession).filter(Boolean):[];
     o.poker.payments=Array.isArray(x.poker.payments)?x.poker.payments.map(validPayment).filter(Boolean):[];
@@ -309,7 +328,7 @@ function limpia(x){
   o.copia=Number(x.copia)||0;
   return o;
 }
-function cuenta(d){return d.players.length+d.dardos.games.length+d.poker.sessions.length+d.poker.payments.length+d.marcador.games.length+d.mus.games.length+d.chinchon.games.length+d.parchis.games.length;}
+function cuenta(d){return d.players.length+d.dardos.games.length+d.poker.sessions.length+d.poker.payments.length+d.marcador.games.length+d.mus.games.length+d.chinchon.games.length+d.parchis.games.length+d.catan.games.length;}
 let D=vacio();
 try{D=limpia(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){}
 const idbP=new Promise(ok=>{try{const q=indexedDB.open('la-mesa',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);}catch(e){ok(null);}});
@@ -345,7 +364,7 @@ function aplicaBusca(inp){
   if(add){add.hidden=!q||exact;add.textContent='+ Añadir «'+inp.value.trim().slice(0,24)+'»';}
 }
 function aplicaBuscas(){document.querySelectorAll('[data-busca]').forEach(aplicaBusca);}
-const PICKS={'dd-pick':()=>UI.dd.ids,'mc-pick':()=>UI.mc.ids,'ch-pick':()=>UI.ch.ids,'az-pick':()=>UI.az.sel,'pk-pick':()=>UI.pk.draft&&UI.pk.draft.sel};
+const PICKS={'ca-pick':()=>UI.ca.ids,'dd-pick':()=>UI.dd.ids,'mc-pick':()=>UI.mc.ids,'ch-pick':()=>UI.ch.ids,'az-pick':()=>UI.az.sel,'pk-pick':()=>UI.pk.draft&&UI.pk.draft.sel};
 function ordenH(ids,actUp){
   return ids.map((id,i)=>'<div class="orden"><span class="n">'+(i+1)+'</span>'+whoH(id)+(i?'<button type="button" class="btn sm" style="margin-left:auto" data-act="'+actUp+'" data-i="'+i+'" aria-label="Subir">↑</button>':'')+'</div>').join('');
 }
@@ -369,6 +388,7 @@ const JUEGOS=[
   {k:'poker',e:'♠️',n:'Póker',d:'Ganancias, deudas y ELO'},
   {k:'mus',e:'🂡',n:'Mus',d:'Piedras, juegos y vacas'},
   {k:'chinchon',e:'🃏',n:'Chinchón',d:'Puntos hasta 100'},
+  {k:'catan',e:'🏝️',n:'Catan',d:'Puntos, ruta, ejército y dados'},
   {k:'parchis',e:'🎲',n:'Parchís',d:'Dado, turnos y fichas'},
   {k:'amigos',e:'👥',n:'Amigos',d:'Los jugadores de la mesa',mas:1},
   {k:'marcador',e:'📋',n:'Marcador',d:'Para cualquier juego',mas:1},
@@ -421,7 +441,7 @@ function usos(id){
   D.dardos.games.forEach(g=>{if(g.order.includes(id))n++;});
   D.poker.sessions.forEach(s=>{if(id in s.results)n++;});
   D.poker.payments.forEach(x=>{if(x.from===id||x.to===id)n++;});
-  ['marcador','chinchon'].forEach(k=>D[k].games.forEach(g=>{if((g.order||[]).includes(id))n++;}));
+  ['marcador','chinchon','catan'].forEach(k=>D[k].games.forEach(g=>{if((g.order||[]).includes(id))n++;}));
   D.parchis.games.forEach(g=>{if((g.colors||[]).some(c=>c.pid===id))n++;});
   D.mus.games.forEach(g=>{if([].concat(g.a.ids||[],g.b.ids||[]).includes(id))n++;});
   return n;
@@ -467,7 +487,7 @@ function importar(txt){
   let n=0;
   x.players.forEach(p=>{if(!P(p.id)&&!D.players.some(q=>q.name.toLowerCase()===p.name.toLowerCase())){D.players.push(p);n++;}
     else if(!P(p.id)){/* mismo nombre con otro id: se reasigna */const q=D.players.find(q=>q.name.toLowerCase()===p.name.toLowerCase());remap(x,p.id,q.id);}});
-  ['dardos','marcador','mus','chinchon','parchis'].forEach(k=>{n+=juntar(D[k].games,x[k].games);});
+  ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{if(x[k])n+=juntar(D[k].games,x[k].games);});
   n+=juntar(D.poker.sessions,x.poker.sessions);n+=juntar(D.poker.payments,x.poker.payments);
   save();render();toast(n?'Cargados '+n+' registros nuevos.':'No había nada nuevo en la copia.');
 }
@@ -1167,6 +1187,40 @@ function chState(g){
   if(!winner&&vivos.length===1&&g.order.length>1)winner=vivos[0];
   return {tot,out,reeng,winner,vivos};
 }
+/* --- Catan --- */
+UI.ca={ids:[],target:10};
+function caPts(g,id){const x=g.p[id];return x.pob+2*x.ciu+x.pv+(g.ruta===id?2:0)+(g.ejer===id?2:0);}
+function caSnap(g){g.hist=g.hist||[];g.hist.push(JSON.stringify({p:g.p,ruta:g.ruta,ejer:g.ejer,rolls:g.rolls}));if(g.hist.length>60)g.hist.shift();}
+VIEWS.catan=()=>{
+  const subs=[['jugar','Jugar'+(D.catan.live?' ●':'')],['partidas','Partidas']];
+  const t=R.t||'jugar';let body;
+  if(t==='partidas')body=winsTable('catan')+histGames('catan',g=>'A '+g.target+' puntos · '+plural((g.rolls||[]).length,'tirada','tiradas'));
+  else if(!D.catan.live){
+    const s=UI.ca;s.ids=s.ids.filter(P);
+    body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'ca-pick')+'</div>'+
+      (s.ids.length?'<p class="campo">Orden de turno</p>'+ordenH(s.ids,'ca-up')+(s.ids.length>1?'<button type="button" class="btn sm" data-act="ca-shuffle" style="margin-top:6px">🔀 Orden aleatorio</button>':''):'')+'</div>'+
+      '<div class="card"><h3>Puntos para ganar</h3><div class="seg" style="margin-top:12px">'+[10,12,13,14].map(v=>'<button type="button" data-act="ca-target" data-v="'+v+'" aria-pressed="'+(s.target===v)+'">'+v+'</button>').join('')+'</div>'+
+      '<div style="margin-top:16px"><button type="button" class="btn full" data-act="ca-go">'+(s.ids.length>=2?'Empezar':'Elige quién juega')+'</button></div></div>';
+  }else{
+    const g=D.catan.live,n=g.order.length,turn=g.order[g.rolls.length%n],pts={};g.order.forEach(id=>pts[id]=caPts(g,id));
+    const win=g.order.find(id=>pts[id]>=g.target);
+    const last=g.rolls[g.rolls.length-1];
+    const cnt={};for(let k=2;k<=12;k++)cnt[k]=0;g.rolls.forEach(r=>cnt[r.a+r.b]++);const mx=Math.max(1,...Object.values(cnt));
+    const top=win?'<div class="ganador"><span class="muted" style="font-weight:800">Partida terminada</span><div class="who" style="margin-top:8px">'+chip(P(win),44)+'<h2>¡Gana '+esc(pName(win))+'!</h2></div><p>Con <b>'+pts[win]+'</b> puntos.</p><div class="fila" style="margin-top:12px"><button class="btn dark" data-act="ca-save">Guardar partida</button><button class="btn sm" data-act="ca-undo">Deshacer</button></div></div>'
+      :'<div class="card"><div class="fila" style="justify-content:space-between"><div><span class="lab muted" style="font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em">Tira</span><div class="who" style="margin-top:4px">'+chip(P(turn),36)+'<h3>'+esc(pName(turn))+'</h3></div></div>'+
+        (last&&!last.skip?'<div class="cdados"><span class="cdado">'+last.a+'</span><span class="cdado r">'+last.b+'</span><span class="dsum'+(last.a+last.b===7?' siete':'')+'">'+(last.a+last.b)+'</span></div>':'')+'</div>'+(last&&!last.skip?'<p class="ayuda" style="text-align:right">Última tirada: '+esc(pName(last.p))+'</p>':'')+
+        (last&&!last.skip&&last.a+last.b===7?'<p style="font-weight:800;color:var(--red);margin-top:8px">🥷 ¡Ladrón! Quien tenga más de 7 cartas descarta la mitad.</p>':'')+
+        '<div class="fila" style="margin-top:12px"><button type="button" class="btn" data-act="ca-roll">🎲 Tirar dados</button><button type="button" class="btn sm" data-act="ca-pass">Pasar sin tirar</button><button type="button" class="btn sm" data-act="ca-undo"'+(g.hist&&g.hist.length?'':' disabled')+'>Deshacer</button></div></div>';
+    const cards='<div class="lista" style="display:flex;flex-direction:column;gap:10px">'+g.order.map(id=>{const x=g.p[id];
+      const row=(lab,k,v,max)=>'<div class="cat-row"><span>'+lab+'</span><button type="button" data-act="ca-dec" data-pid="'+esc(id)+'" data-k="'+k+'" aria-label="Quitar"'+(v?'':' disabled')+'>−</button><b>'+v+'</b><button type="button" data-act="ca-inc" data-pid="'+esc(id)+'" data-k="'+k+'" aria-label="Añadir"'+(v>=max||win?' disabled':'')+'>+</button></div>';
+      return '<div class="cat-p'+(id===turn&&!win?' turno':'')+'"><div class="cat-h">'+chip(P(id),40)+'<span class="nm">'+esc(pName(id))+'</span><span class="cat-pts">'+pts[id]+'<small>/'+g.target+'</small></span></div>'+
+        row('🏠 Poblados','pob',x.pob,5)+row('🏰 Ciudades','ciu',x.ciu,4)+row('⭐ Cartas de punto','pv',x.pv,5)+
+        '<div class="cat-b"><button type="button" data-act="ca-ruta" data-pid="'+esc(id)+'" aria-pressed="'+(g.ruta===id)+'">🛣️ Gran ruta +2</button><button type="button" data-act="ca-ejer" data-pid="'+esc(id)+'" aria-pressed="'+(g.ejer===id)+'">⚔️ Gran ejército +2</button></div></div>';}).join('')+'</div>';
+    const hist=g.rolls.length?'<div class="card"><h3>Dados · '+plural(g.rolls.length,'tirada','tiradas')+'</h3><div class="histo">'+Object.keys(cnt).map(k=>'<div class="'+(k==='7'?'s7':'')+'"><span>'+(cnt[k]||'')+'</span><i style="height:'+(cnt[k]/mx*70)+'px"></i>'+k+'</div>').join('')+'</div></div>':'';
+    body=top+cards+hist+'<div><button type="button" class="link rojo" data-act="ca-quit">Abandonar partida</button></div>';
+  }
+  return {html:header('🏝️ Catan',subs)+'<main>'+body+'</main>'};
+};
 VIEWS.chinchon=()=>{
   const subs=[['jugar','Jugar'+(D.chinchon.live?' ●':'')],['partidas','Partidas']];
   const t=R.t||'jugar';let body;
@@ -1362,6 +1416,21 @@ app.addEventListener('click',e=>{
     case 'mc-save':{const g=D.marcador.live,tot=totals(g);finishGame('marcador',{final:tot,ranking:g.order.slice().sort((x,y)=>g.low?tot[x]-tot[y]:tot[y]-tot[x])});break;}
     case 'mc-quit':quit('marcador');break;
     /* chinchón */
+    case 'ca-pick':togglePick(UI.ca.ids,pid);render();break;
+    case 'ca-up':{const i=+t.dataset.i,a2=UI.ca.ids;[a2[i-1],a2[i]]=[a2[i],a2[i-1]];render();break;}
+    case 'ca-shuffle':UI.ca.ids.sort(()=>Math.random()-.5);render();break;
+    case 'ca-target':UI.ca.target=+v;render();break;
+    case 'ca-go':{if(UI.ca.ids.length<2){toast('Elige al menos a dos jugadores.',true);break;}const pp={};UI.ca.ids.forEach(id=>pp[id]={pob:2,ciu:0,pv:0});newLive('catan',{target:UI.ca.target,order:UI.ca.ids.slice(),p:pp,ruta:null,ejer:null,rolls:[],hist:[]});break;}
+    case 'ca-inc':case 'ca-dec':{const g=D.catan.live,x=g.p[pid],k=t.dataset.k,up=a==='ca-inc';caSnap(g);
+      if(k==='ciu'&&up){x.ciu++;if(x.pob>0)x.pob--;}else x[k]=Math.max(0,x[k]+(up?1:-1));
+      vib();save();const w=g.order.find(id=>caPts(g,id)>=g.target);if(w)flash('¡'+pName(w)+'!');render();break;}
+    case 'ca-ruta':case 'ca-ejer':{const g=D.catan.live,f=a==='ca-ruta'?'ruta':'ejer';caSnap(g);g[f]=g[f]===pid?null:pid;save();const w=g.order.find(id=>caPts(g,id)>=g.target);if(w)flash('¡'+pName(w)+'!');render();break;}
+    case 'ca-roll':{const g=D.catan.live;caSnap(g);const r={a:1+Math.floor(Math.random()*6),b:1+Math.floor(Math.random()*6),p:g.order[g.rolls.length%g.order.length]};g.rolls.push(r);vib();flash(r.a+r.b===7?'🥷 7':String(r.a+r.b));save();render();break;}
+    case 'ca-pass':{const g=D.catan.live;caSnap(g);g.rolls.push({a:0,b:0,p:g.order[g.rolls.length%g.order.length],skip:1});save();render();break;}
+    case 'ca-undo':{const g=D.catan.live;if(!g.hist||!g.hist.length)break;Object.assign(g,JSON.parse(g.hist.pop()));save();render();break;}
+    case 'ca-save':{const g=D.catan.live,fin={};g.order.forEach(id=>fin[id]=caPts(g,id));delete g.hist;g.rolls=g.rolls.filter(r=>!r.skip);
+      finishGame('catan',{final:fin,ranking:g.order.slice().sort((a,b)=>fin[b]-fin[a])});break;}
+    case 'ca-quit':quit('catan');break;
     case 'ch-pick':togglePick(UI.ch.ids,pid);render();break;
     case 'ch-limit':UI.ch.limit=+v;render();break;
     case 'ch-go':newLive('chinchon',{limit:UI.ch.limit,reeng:UI.ch.reeng,order:UI.ch.ids.slice(),rounds:[],chinchon:null});break;
