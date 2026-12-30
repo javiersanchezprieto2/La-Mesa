@@ -1275,10 +1275,11 @@ function musState(g){
 }
 function piedras(n){let h='';const k=Math.floor(n/5),r=n%5;for(let i=0;i<k;i++)h+='<i class="k" title="amarraco"></i>';for(let i=0;i<r;i++)h+='<i></i>';return h;}
 function musPairs(){const s=UI.mus;s.ids=s.ids.filter(P);if(s.ids.length!==4){s.a=[];s.b=[];return;}
-  const ok=s.a.length===2&&s.b.length===2&&[...s.a,...s.b].every(id=>s.ids.includes(id));if(!ok){s.a=s.ids.slice(0,2);s.b=s.ids.slice(2);}}
+  const ok=s.a.length===2&&s.b.length===2&&[...s.a,...s.b].every(id=>s.ids.includes(id));if(!ok){s.a=s.ids.slice(0,2);s.b=s.ids.slice(2);}if(!s.ids.includes(s.mano))s.mano=s.a[0];}
 function musSeats(g){const a=(g.a.ids||[]),b=(g.b.ids||[]);return a.length===2&&b.length===2?[a[0],b[0],a[1],b[1]]:null;}
 function manoH(g){const se=musSeats(g);if(!se)return '';const id=se[(g.mano||0)%4];
-  return '<div class="mano">'+chip(P(id),36)+'<div style="flex:1"><div class="lab">Es mano</div><b>'+esc(pName(id))+'</b></div><button type="button" class="btn sm" data-act="mu-mano">Siguiente mano →</button></div>';}
+  const cor=g.corrido&&!(g.manos||0);
+  return '<div class="mano"'+(cor?' style="box-shadow:0 0 0 3px var(--gold)"':'')+'>'+chip(P(id),36)+'<div style="flex:1"><div class="lab">'+(cor?'1ª mano · corrido sin señas 🤐':'Es mano'+(g.manos?' · mano '+(g.manos+1):''))+'</div><b>'+esc(pName(id))+'</b></div><button type="button" class="btn sm" data-act="mu-mano">Siguiente mano →</button></div>';}
 function musName(g,t){const x=g[t];return x.name||(x.ids&&x.ids.length?x.ids.map(pName).join(' y '):(t==='a'?'Nosotros':'Ellos'));}
 VIEWS.mus=()=>{
   const subs=[['jugar','Jugar'+(D.mus.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores']];
@@ -1309,7 +1310,9 @@ VIEWS.mus=()=>{
     body='<div class="card"><h3>Parejas</h3>'+
       '<p class="campo">¿Quién juega?</p>'+pickH(s.ids,'mu-pick')+
       (s.ids.length===4?'<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="mu-reyes">👑 Parejas a reyes</button></div>'+
-        '<div class="parejas">'+['a','b'].map(k=>'<div class="pareja '+k+'"><span class="lab">'+(k==='a'?'Pareja azul':'Pareja roja')+'</span>'+s[k].map(id=>'<button type="button" class="op pj" data-act="mu-swap" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><p class="ayuda">Toca a alguien para cambiarlo de pareja.</p>'
+        '<div class="parejas">'+['a','b'].map(k=>'<div class="pareja '+k+'"><span class="lab">'+(k==='a'?'Pareja azul':'Pareja roja')+'</span>'+s[k].map(id=>'<button type="button" class="op pj" data-act="mu-swap" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><p class="ayuda">Toca a alguien para cambiarlo de pareja.</p>'+
+        '<p class="campo">¿Quién es mano?</p><div class="fila">'+[s.a[0],s.b[0],s.a[1],s.b[1]].map(id=>'<button type="button" class="op pj" data-act="mu-esmano" data-pid="'+esc(id)+'" aria-pressed="'+(s.mano===id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'<button type="button" class="btn sm" data-act="mu-manoazar">🎲 Al azar</button></div>'+
+        '<label class="fila" style="margin-top:12px;font-weight:800;min-height:44px"><input type="checkbox" id="mu-corrido" style="width:24px;height:24px"'+(s.corrido?' checked':'')+'> Primera mano: corrido sin señas</label>'
       :'')+'</div>'+
       '<div class="card"><h3>Reglas</h3><p class="campo">Juego a</p><div class="seg">'+[30,40].map(v=>'<button type="button" data-act="mu-target" data-v="'+v+'" aria-pressed="'+(s.target===v)+'">'+v+' tantos</button>').join('')+'</div>'+
       '<p class="campo">Juegos por vaca</p><div class="seg">'+[1,2,3,4,5].map(v=>'<button type="button" data-act="mu-juegos" data-v="'+v+'" aria-pressed="'+(s.juegos===v)+'">'+v+'</button>').join('')+'</div>'+
@@ -1476,11 +1479,13 @@ app.addEventListener('click',e=>{
     /* mus */
     case 'mu-pick':{const s=UI.mus;if(!s.ids.includes(pid)&&s.ids.length>=4){toast('Al mus se juega de cuatro.',true);break;}togglePick(s.ids,pid);musPairs();render();break;}
     case 'mu-reyes':{const s=UI.mus,x=s.ids.slice().sort(()=>Math.random()-.5);s.a=x.slice(0,2);s.b=x.slice(2);vib();flash('👑 '+pName(s.a[0])+' y '+pName(s.a[1]));render();break;}
+    case 'mu-esmano':UI.mus.mano=pid;render();break;
+    case 'mu-manoazar':{const s=UI.mus;s.mano=s.ids[Math.floor(Math.random()*4)];flash('Es mano '+pName(s.mano));render();break;}
     case 'mu-swap':{const s=UI.mus,inA=s.a.includes(pid),me=inA?s.a:s.b,ot=inA?s.b:s.a,i=me.indexOf(pid),o=ot[0];me[i]=o;ot[0]=pid;render();break;}
     case 'mu-target':UI.mus.target=+v;render();break;
     case 'mu-juegos':UI.mus.juegos=+v;render();break;
     case 'mu-vacas':UI.mus.vacas=+v;render();break;
-    case 'mu-go':{const s=UI.mus;musPairs();if(s.ids.length&&s.ids.length!==4){toast('Elige a cuatro, o a nadie.',true);break;}newLive('mus',{mano:0,a:{name:'',ids:s.a.slice()},b:{name:'',ids:s.b.slice()},target:s.target,juegos:s.juegos,vacas:s.vacas,log:[]});break;}
+    case 'mu-go':{const s=UI.mus;musPairs();if(s.ids.length&&s.ids.length!==4){toast('Elige a cuatro, o a nadie.',true);break;}const se=s.a.length===2?[s.a[0],s.b[0],s.a[1],s.b[1]]:[];newLive('mus',{mano:Math.max(0,se.indexOf(s.mano)),manos:0,corrido:!!s.corrido&&se.length===4,a:{name:'',ids:s.a.slice()},b:{name:'',ids:s.b.slice()},target:s.target,juegos:s.juegos,vacas:s.vacas,log:[]});break;}
     case 'mu-add':case 'mu-ord':{const g=D.mus.live,before=musState(g);g.log.push(a==='mu-ord'?{t:t.dataset.t,ord:true}:{t:t.dataset.t,n:+t.dataset.n});const after=musState(g);vib();
       if(after.winner)flash('¡Partida!');else if(after[t.dataset.t].v>before[t.dataset.t].v)flash('¡Vaca! 🐄');else if(after.lastJ&&(after.a.j+after.b.j+after.a.v+after.b.v)!==(before.a.j+before.b.j+before.a.v+before.b.v))flash('¡Juego!');
       save();render();break;}
@@ -1488,7 +1493,7 @@ app.addEventListener('click',e=>{
     case 'mu-toggle':UI.mus.open[id]=!UI.mus.open[id];render();break;
     case 'mu-sortp':UI.mus.sortP=v;render();break;
     case 'mu-openp':UI.mus.openP[pid]=!UI.mus.openP[pid];render();break;
-    case 'mu-mano':{const g=D.mus.live;g.mano=((g.mano||0)+1)%4;save();render();break;}
+    case 'mu-mano':{const g=D.mus.live;g.mano=((g.mano||0)+1)%4;g.manos=(g.manos||0)+1;save();render();break;}
     case 'mu-save':{const g=D.mus.live;finishGame('mus',{winner:musState(g).winner});break;}
     case 'mu-quit':quit('mus');break;
     /* parchís */
@@ -1524,6 +1529,7 @@ app.addEventListener('input',e=>{
   else if(t.id&&t.id.startsWith('pay-')&&UI.pk.pay)UI.pk.pay[t.id.slice(4)]=t.value;
   else if(t.id==='mc-name')UI.mc.name=t.value;
   else if(t.id==='mc-target')UI.mc.target=t.value;
+  else if(t.id==='mu-corrido')UI.mus.corrido=t.checked;
   else if(t.id==='mu-na')UI.mus.na=t.value;
   else if(t.id==='mu-nb')UI.mus.nb=t.value;
   else if(t.id==='az-min')UI.az.min=t.value;
