@@ -435,7 +435,9 @@ const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
 const dHex=p=>{const dc=p&&D.dardos.col&&D.dardos.col[p.id];return HEXOK(dc)||(Number.isInteger(dc)?CHIPHEX[dc]:pHex(p));};
 function leeHex(cur){const r=prompt('Código hexadecimal del color (ej. #1E90FF)',cur||'#');if(r==null)return null;let h=r.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(h)){toast('Código no válido. Usa 6 cifras, como #1E90FF.');return null;}return '#'+h.toUpperCase();}
 const colorIdx=p=>{const c=p&&p.color;return Number.isInteger(c)&&c>=0&&c<8?c:7;};
-function chip(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:'+pHex(p)+';--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
+const BARAJA=new Set(['mus','chinchon','culo','pepino','escoba']);
+function chip(p,s){if(BARAJA.has(R.g))return carta(p,(s||32)+4);return chipRaw(p,s);}
+function chipRaw(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:'+pHex(p)+';--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
 function diana(p,s){s=s||32;const c=dHex(p),l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   let h='<circle r="100" fill="#1E1E1E"/>';
   SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0;
@@ -726,7 +728,7 @@ VIEWS.amigos=()=>{
       (op?'<div class="am-body"><p class="campo">Nombre</p><input type="text" maxlength="24" data-rename="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="Nombre">'+
         '<p class="campo">Póker</p><div class="am-ed">'+sw(colorIdx(p),'p-color',p.id,HEXOK(p.hex))+'</div>'+
         '<p class="campo">Dardos</p><div class="am-ed">'+csw(p.id,HEXOK(dc)?'':Number.isInteger(dc)?String(dc):HEXOK(p.hex)?'':String(colorIdx(p)),'am-dcol',COLORS.map((c,i)=>[String(i),'var(--c'+i+')',c]),HEXOK(dc)||(dc==null&&HEXOK(p.hex)))+'</div>'+
-        '<p class="campo">Mus</p><div class="am-ed"><button type="button" class="cbtn" data-act="mu-carta" data-pid="'+esc(p.id)+'">'+carta(p,48)+'</button><span class="ayuda">'+cartaNom(cartaDe(p.id))+'</span></div>'+
+        '<p class="campo">Cartas · mus, chinchón, culo, pepino y escoba</p><div class="am-ed"><button type="button" class="cbtn" data-act="mu-carta" data-pid="'+esc(p.id)+'">'+carta(p,48)+'</button><span class="ayuda">'+cartaNom(cartaDe(p.id))+'</span></div>'+
         '<p class="campo">Catan</p><div class="am-ed">'+ciudad(caLast(p.id),38)+csw(p.id,caLast(p.id),'am-ccol',CACOL.map(([k,h])=>[k,h,k]))+'</div>'+
         '<div style="margin-top:14px;text-align:right">'+(n?'<span class="ayuda">'+plural(n,'registro','registros')+'</span>':'<button type="button" class="link rojo" data-act="delp" data-pid="'+esc(p.id)+'">Borrar</button>')+'</div></div>':'')+'</article>';
   }).join('')+'</div>':'';
@@ -1394,7 +1396,7 @@ function pkUpdateStatus(){const info=draftInfo(),el=$('#pk-status');if(!el)retur
    MARCADOR genérico y CHINCHÓN (rondas de puntos)
    ===================================================================== */
 UI.mc={ids:[],name:'',low:false,target:'',neg:{}};
-UI.ch={ids:[],limit:100,reeng:true,neg:{}};
+UI.ch={ids:[],limit:100,reeng:1,neg:{}};
 function totals(g){const t={};g.order.forEach(id=>t[id]=0);g.rounds.forEach(r=>Object.keys(r).forEach(id=>{if(id in t)t[id]+=r[id];}));return t;}
 function roundInputs(g,key,extra){
   const neg=UI[key].neg;
@@ -1454,7 +1456,7 @@ function chState(g){
     const vivos=g.order.filter(id=>!out[id]);
     vivos.forEach(id=>{if(tot[id]>g.limit){
       const resto=vivos.filter(x=>x!==id&&tot[x]<=g.limit&&!out[x]);
-      if(g.reeng&&!reeng[id]&&resto.length>=2){reeng[id]=1;tot[id]=Math.max(...resto.map(x=>tot[x]));}
+      const mx=g.reeng===true?1:g.reeng===false?0:+g.reeng||0;if((reeng[id]||0)<mx&&resto.length>=2){reeng[id]=(reeng[id]||0)+1;tot[id]=Math.max(...resto.map(x=>tot[x]));}
       else out[id]=1;}});
   });
   const vivos=g.order.filter(id=>!out[id]);
@@ -1548,7 +1550,7 @@ VIEWS.chinchon=()=>{
     const s=UI.ch;s.ids=s.ids.filter(P);
     body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'ch-pick')+'</div></div><div class="card"><h3>Partida</h3>'+
       '<p class="campo">Se elimina al pasar de</p><div class="seg">'+[50,75,100,150].map(v=>'<button type="button" data-act="ch-limit" data-v="'+v+'" aria-pressed="'+(s.limit===v)+'">'+v+'</button>').join('')+'</div>'+
-      '<label class="fila" style="margin-top:14px;font-weight:800;min-height:44px"><input type="checkbox" id="ch-reeng" style="width:24px;height:24px"'+(s.reeng?' checked':'')+'> Reenganche</label>'+
+      '<p class="campo">Reenganches</p><div class="seg">'+[[0,'0'],[1,'1'],[2,'2'],[99,'Sin límite']].map(([v,l])=>'<button type="button" data-act="ch-reeng" data-v="'+v+'" aria-pressed="'+(+s.reeng===v)+'">'+l+'</button>').join('')+'</div>'+
       '<div style="margin-top:16px"><button type="button" class="btn full" data-act="ch-go"'+(s.ids.length>=2?'':' disabled')+'>Repartir</button></div></div>'+
       '';
   }else{
@@ -1560,7 +1562,7 @@ VIEWS.chinchon=()=>{
         '<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="ch-round">Apuntar mano</button>'+(g.rounds.length?'<button type="button" class="btn sm" data-act="ch-undo">Deshacer</button>':'')+'</div>'+
         '<p class="campo">¿Alguien hizo chinchón?</p><div class="fila">'+st.vivos.map(id=>'<button type="button" class="op pj" data-act="ch-chin" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div></div>';
     }
-    const falta=st.vivos.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">le quedan '+Math.max(0,g.limit-st.tot[id])+(st.reeng[id]?' · reenganchado':'')+'</span></span>').join('');
+    const falta=st.vivos.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">le quedan '+Math.max(0,g.limit-st.tot[id])+(st.reeng[id]?' · reenganchado'+(st.reeng[id]>1?' ×'+st.reeng[id]:''):'')+'</span></span>').join('');
     body+=(st.winner?'':'<div class="res-wrap">'+falta+'</div>')+roundsTable(g)+'<div><button type="button" class="link rojo" data-act="ch-quit">Abandonar</button></div>';
   }
   return {html:header('Chinchón',subs)+'<main>'+body+'</main>'};
@@ -1823,6 +1825,7 @@ app.addEventListener('click',e=>{
     case 'ca-quit':quit('catan');break;
     case 'ch-pick':togglePick(UI.ch.ids,pid);render();break;
     case 'ch-limit':UI.ch.limit=+v;render();break;
+    case 'ch-reeng':UI.ch.reeng=+v;render();break;
     case 'ch-go':newLive('chinchon',{limit:UI.ch.limit,reeng:UI.ch.reeng,order:UI.ch.ids.slice(),rounds:[],chinchon:null});break;
     case 'ch-round':{const g=D.chinchon.live,st=chState(g),r=readRound(g,'ch',st.out);if(!r){toast('Escribe los puntos de la mano.',true);break;}g.rounds.push(r);save();const s2=chState(g);if(s2.winner)flash('¡'+pName(s2.winner)+'!');render();break;}
     case 'ch-undo':{const g=D.chinchon.live;if(g.chinchon)g.chinchon=null;else g.rounds.pop();save();render();break;}
@@ -1908,7 +1911,7 @@ app.addEventListener('change',e=>{
   if(t.id==='dd-dout')UI.dd.dout=t.checked;
   if(t.id==='dd-rebut')UI.dd.rebut=t.checked;
   else if(t.id==='dd-custom'){UI.dd.start=Math.max(11,Math.min(2001,Math.round(+t.value||501)));render();}
-  else if(t.id==='ch-reeng')UI.ch.reeng=t.checked;
+
   else if(t.dataset.pa)UI.pa.sel[t.dataset.pa]=t.value;
   else if(t.dataset.rename){const p=P(t.dataset.rename),n=t.value.trim().slice(0,24);if(p&&n){p.name=n;save();}render();}
   else if(t.id==='pk-base'){PK().config.base=Math.max(100,Math.min(3000,Math.round(+t.value||1000)));save();render();}
