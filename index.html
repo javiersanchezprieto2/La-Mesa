@@ -177,6 +177,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .bi-marc{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0}.bi-p{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 var(--line)}.bi-p.w{background:var(--gold)}.bi-n{font:900 54px/1 Archivo,system-ui,sans-serif}
 .bi-opts{display:grid;gap:8px}.bi-opts .op{justify-content:flex-start;text-align:left;min-height:48px}.bi-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bi-q .op:first-child{grid-column:1/-1}.bi-q .op{justify-content:center}
 .esic{display:block;flex:none}.esic2{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:8px;background:#F3E2B0}.es-ics{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.es-ics>span{display:inline-flex;align-items:center;gap:1px;font-size:13px}.es-cic{display:flex;margin-top:16px}
+.pe-fin{display:grid;gap:2px;margin-top:6px}.pe-fin .rank{width:18px;font-weight:900;color:var(--soft)}
 .pm .m5{min-width:52px;font-size:15px}
 .es-orden{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.es-orden li{display:flex;gap:8px;align-items:center}
 .es-mr{display:flex;align-items:center;gap:8px;min-height:40px;flex-wrap:wrap}.es-mn{font-weight:800;min-width:64px}.es-big{margin-left:auto;font-size:26px;font-weight:900}.es-n{min-width:24px;text-align:center;font-size:20px}
@@ -1991,11 +1992,11 @@ function jugadoresSimple(k,pre){
       return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="'+pre+'-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'">'+chip(p,30)+'<b style="flex:1;text-align:left">'+esc(p.name)+'</b><span class="ayuda">🏆 '+x.w+'</span><span class="flecha">▾</span></button>'+
         (op?'<div class="am-body"><dl class="pc">'+[['Partidas',x.g],['Victorias',x.w],['Empates',x.d],['Derrotas',x.g-x.w-x.d],['% victorias',Math.round(x.w/x.g*100)+'%']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>':'')+'</article>';}).join('')+'</div></div>';
 }
-function partidasSimple(k,pre,linea){
+function partidasSimple(k,pre,linea,det){
   const u=UI[pre],list=D[k].games.slice().sort((a,b)=>b.createdAt-a.createdAt);if(!list.length)return vacioH('🗂️','Las partidas que guardes saldrán aquí.');
   return '<div class="card flush lista">'+list.map(g=>{const op=!!u.open[g.id];
     return '<article><button type="button" class="plegable" data-act="'+pre+'-open" data-id="'+esc(g.id)+'" aria-expanded="'+op+'"><div class="pl-top">'+linea(g)+'<span class="flecha">▾</span></div></button>'+
-      (op?'<div class="fila" style="padding:0 16px 14px"><button type="button" class="link rojo" data-act="g-del" data-k="'+k+'" data-id="'+esc(g.id)+'">Borrar</button></div>':'')+'</article>';}).join('')+'</div>';
+      (op?(det?'<div style="padding:0 16px">'+det(g)+'</div>':'')+'<div class="fila" style="padding:0 16px 14px"><button type="button" class="link rojo" data-act="g-del" data-k="'+k+'" data-id="'+esc(g.id)+'">Borrar</button></div>':'')+'</article>';}).join('')+'</div>';
 }
 function eloSimpleH(k){const e=eloSimple(k);return eloLista(k,e.R,e.last,e.n,e.peak);}
 const winH=(id,txt)=>'<span class="who">'+chip(P(id),26)+'<b>'+esc(pName(id))+'</b></span>'+(txt?'<span class="ayuda">'+txt+'</span>':'');
@@ -2261,7 +2262,11 @@ VIEWS.escoba=()=>{
 VIEWS.pepino=()=>{
   const k='pepino',s=UI.pe,t=R.t||'jugar';let body;s.m5=s.m5||{};s.limit=s.limit||100;
   if(t==='elo')body=eloH(k);else if(t==='stats')body=jugadoresSimple(k,'pe');
-  else if(t==='partidas')body=partidasSimple(k,'pe',g=>rankLinea(Object.assign({},g,{final:g.limit?null:g.final})));
+  else if(t==='partidas')body=partidasSimple(k,'pe',g=>rankLinea(Object.assign({},g,{final:g.limit?null:g.final})),g=>{if(!g.limit||!g.rounds)return '';
+      const el={};g.rounds.forEach((_,i)=>{const o=chState(Object.assign({},g,{rounds:g.rounds.slice(0,i+1)})).out;Object.keys(o).forEach(id=>{if(el[id]==null)el[id]=i+1;});});
+      const st=chState(g),rk=g.order.slice().sort((a,b)=>(el[a]||1e9)-(el[b]||1e9)).reverse().sort((a,b)=>(el[b]||1e9)-(el[a]||1e9)||st.tot[a]-st.tot[b]);
+      return '<p class="ayuda">Eliminado al pasar de '+g.limit+' · '+plural(g.rounds.length,'mano','manos')+'</p><div class="pe-fin">'+rk.map((id,i)=>'<div class="es-mr"><span class="rank">'+(i+1)+'</span>'+chip(P(id),24)+'<span class="es-mn">'+esc(pName(id))+'</span><b>'+st.tot[id]+'</b><span class="ayuda" style="margin-left:auto">'+(el[id]?'Eliminado en la mano '+el[id]:'🏆 Gana')+'</span></div>').join('')+'</div>'+
+        '<div style="margin-top:10px">'+roundsTable(g)+'</div>';});
   else if(!D.pepino.live){s.ids=s.ids.filter(P);const ls=[50,75,100,150],otro=!ls.includes(s.limit);
     body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'pe-pick')+'</div></div><div class="card"><h3>Partida</h3>'+
       '<p class="campo">Se elimina al pasar de</p><div class="seg">'+ls.map(v=>'<button type="button" data-act="pe-limit" data-v="'+v+'" aria-pressed="'+(s.limit===v)+'">'+v+'</button>').join('')+'<button type="button" data-act="pe-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+s.limit:'Otro')+'</button></div>'+
@@ -2392,7 +2397,7 @@ app.addEventListener('click',e=>{
       case 'go':if(u.ids.length<2)break;u.m5={};newLive(k,{order:u.ids.slice(),limit:u.limit,reeng:0,rounds:[]});break;
       case 'round':{const g=D.pepino.live,st=chState(g),r=readRound(g,'pe',st.out);g.rounds.push(r);save();const s2=chState(g);if(s2.winner)flash('¡'+pName(s2.winner)+'!');render();break;}
       case 'undo':D.pepino.live.rounds.pop();save();render();break;
-      case 'save':{const g=D.pepino.live,st=chState(g),rk=[st.winner].concat(g.order.filter(x=>x!==st.winner).sort((x,y)=>st.tot[x]-st.tot[y]));finishGame(k,{final:st.tot,ranking:rk,winner:st.winner});u.ids=[];break;}
+      case 'save':{const g=D.pepino.live,st=chState(g),el={};g.rounds.forEach((_,i)=>{const o=chState(Object.assign({},g,{rounds:g.rounds.slice(0,i+1)})).out;Object.keys(o).forEach(id=>{if(el[id]==null)el[id]=i+1;});});const rk=[st.winner].concat(g.order.filter(x=>x!==st.winner).sort((x,y)=>(el[y]||0)-(el[x]||0)||st.tot[x]-st.tot[y]));finishGame(k,{final:st.tot,ranking:rk,winner:st.winner});u.ids=[];break;}
     }
   }else if(pre==='pe'){
     switch(op){
