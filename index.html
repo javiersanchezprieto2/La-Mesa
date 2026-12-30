@@ -142,6 +142,9 @@ input:focus{border-color:var(--felt);outline:none}
 .pareja.a{border-top:5px solid var(--blue)}.pareja.b{border-top:5px solid var(--red)}
 .pareja .lab{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:var(--soft)}
 .pareja .op{justify-content:flex-start}
+.atajos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.atajo{display:inline-flex;align-items:center;border-radius:999px;background:var(--paper);border:2px solid var(--line);font-weight:800;font-size:14px;min-height:36px;padding:0 12px;color:var(--ink)}
+span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font-weight:800}span.atajo .x{padding:0 10px 0 4px;color:var(--soft);font-size:18px}
 .tenis{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
 .tenis th{text-align:left;font-weight:700;font-size:16px;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
 .tenis tr.gana th{font-weight:900}
@@ -344,12 +347,13 @@ const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone
 function vacio(){return {v:1,players:[],
   dardos:{games:[],live:null},
   poker:{sessions:[],payments:[],config:{base:1000,ref:0,cur:'€',stake:3}},
-  marcador:{games:[],live:null},mus:{games:[],live:null},chinchon:{games:[],live:null},parchis:{games:[],live:null},catan:{games:[],live:null},
+  marcador:{games:[],live:null},mus:{games:[],live:null,presets:[]},chinchon:{games:[],live:null},parchis:{games:[],live:null},catan:{games:[],live:null},
   copia:0};}
 function limpia(x){
   const o=vacio();if(!x||typeof x!=='object')return o;
   if(Array.isArray(x.players))o.players=x.players.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({id:p.id,name:p.name.slice(0,24),color:Number.isInteger(p.color)?p.color:7,createdAt:Number(p.createdAt)||0}));
   ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{const v=x[k];if(v&&typeof v==='object'){o[k].games=Array.isArray(v.games)?v.games.filter(g=>g&&g.id):[];o[k].live=v.live&&typeof v.live==='object'?v.live:null;}});
+  o.mus.presets=x.mus&&Array.isArray(x.mus.presets)?x.mus.presets.filter(q=>q&&q.id&&Array.isArray(q.a)&&Array.isArray(q.b)).map(q=>({id:q.id,name:String(q.name||'').slice(0,24),a:q.a.slice(0,2),b:q.b.slice(0,2)})):[];
   if(x.poker&&typeof x.poker==='object'){
     o.poker.sessions=Array.isArray(x.poker.sessions)?x.poker.sessions.map(validSession).filter(Boolean):[];
     o.poker.payments=Array.isArray(x.poker.payments)?x.poker.payments.map(validPayment).filter(Boolean):[];
@@ -454,7 +458,8 @@ function partidasDe(k){
 }
 VIEWS.lobby=()=>{
   const mas=R.t==='mas';
-  const cards=JUEGOS.filter(j=>!!j.mas===mas).map(j=>{
+  const lst=JUEGOS.filter(j=>!!j.mas===mas);if(!mas)lst.sort((x,y)=>(partidasDe(y.k)||0)-(partidasDe(x.k)||0));
+  const cards=lst.map(j=>{
     const n=partidasDe(j.k),live=D[j.k]&&D[j.k].live;
     const sm=j.k==='amigos'?plural(n,'amigo','amigos'):(n==null?j.d:(n?plural(n,'partida','partidas'):j.d));
     return '<a class="juego" href="#/'+j.k+'">'+(live?'<span class="vivo">En juego</span>':'')+'<span class="e" aria-hidden="true">'+j.e+'</span><h2>'+j.n+'</h2><small>'+esc(sm)+'</small></a>';
@@ -518,6 +523,7 @@ function importar(txt){
   x.players.forEach(p=>{if(!P(p.id)&&!D.players.some(q=>q.name.toLowerCase()===p.name.toLowerCase())){D.players.push(p);n++;}
     else if(!P(p.id)){/* mismo nombre con otro id: se reasigna */const q=D.players.find(q=>q.name.toLowerCase()===p.name.toLowerCase());remap(x,p.id,q.id);}});
   ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{if(x[k])n+=juntar(D[k].games,x[k].games);});
+  if(x.mus&&x.mus.presets)juntar(D.mus.presets,x.mus.presets);
   n+=juntar(D.poker.sessions,x.poker.sessions);n+=juntar(D.poker.payments,x.poker.payments);
   save();render();toast(n?'Cargados '+n+' registros nuevos.':'No había nada nuevo en la copia.');
 }
@@ -1296,6 +1302,14 @@ function musState(g){
 function piedras(n){let h='';const k=Math.floor(n/5),r=n%5;for(let i=0;i<k;i++)h+='<i class="k" title="amarraco"></i>';for(let i=0;i<r;i++)h+='<i></i>';return h;}
 function musPairs(){const s=UI.mus;s.ids=s.ids.filter(P);if(s.ids.length!==4){s.a=[];s.b=[];return;}
   const ok=s.a.length===2&&s.b.length===2&&[...s.a,...s.b].every(id=>s.ids.includes(id));if(!ok){s.a=s.ids.slice(0,2);s.b=s.ids.slice(2);}if(!s.ids.includes(s.mano))s.mano=s.a[0];}
+function musSugerencia(){// los 4 que más juegan, con las parejas que más se repiten
+  const n={};D.mus.games.forEach(g=>[].concat(g.a.ids||[],g.b.ids||[]).forEach(id=>{if(P(id))n[id]=(n[id]||0)+1;}));
+  const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,4);if(top.length<4)return null;
+  const [x,y,z,w]=top,ops=[[[x,y],[z,w]],[[x,z],[y,w]],[[x,w],[y,z]]];
+  const k=pr=>pr.slice().sort().join('|'),cnt=pr=>D.mus.games.filter(g=>k(g.a.ids||[])===k(pr)||k(g.b.ids||[])===k(pr)).length;
+  ops.sort((A,B)=>(cnt(B[0])+cnt(B[1]))-(cnt(A[0])+cnt(A[1])));return {a:ops[0][0],b:ops[0][1]};
+}
+function musAplica(a,b){const s=UI.mus;s.ids=a.concat(b);s.a=a.slice();s.b=b.slice();}
 function musVacas(g){// juegos de cada vaca, como sets de tenis
   const st={a:0,b:0},v=[];let cur={a:[],b:[],j:[]},done=false;
   g.log.forEach(e=>{if(done)return;
@@ -1334,9 +1348,11 @@ VIEWS.mus=()=>{
   }else if(!D.mus.live){
     const s=UI.mus;s.ids=s.ids||[];musPairs();
     body='<div class="card"><h3>Parejas</h3>'+
+      (()=>{D.mus.presets=D.mus.presets||[];const sg=musSugerencia(),ps=D.mus.presets.filter(q=>q.a.concat(q.b).every(P));
+        return (sg||ps.length)?'<div class="atajos">'+(sg?'<button type="button" class="atajo" data-act="mu-sug">✨ Los de siempre</button>':'')+ps.map(q=>'<span class="atajo"><button type="button" data-act="mu-preset" data-id="'+esc(q.id)+'">'+esc(q.name)+'</button><button type="button" class="x" data-act="mu-delpreset" data-id="'+esc(q.id)+'" aria-label="Borrar '+esc(q.name)+'">×</button></span>').join('')+'</div>':'';})()+
       '<p class="campo">¿Quién juega?</p>'+pickH(s.ids,'mu-pick')+
       (s.ids.length===4?'<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="mu-reyes">👑 Parejas a reyes</button></div>'+
-        '<div class="parejas">'+['a','b'].map(k=>'<div class="pareja '+k+'"><span class="lab">'+(k==='a'?'Pareja azul':'Pareja roja')+'</span>'+s[k].map(id=>'<button type="button" class="op pj" data-act="mu-swap" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><p class="ayuda">Toca a alguien para cambiarlo de pareja.</p>'
+        '<div class="parejas">'+['a','b'].map(k=>'<div class="pareja '+k+'"><span class="lab">'+(k==='a'?'Pareja azul':'Pareja roja')+'</span>'+s[k].map(id=>'<button type="button" class="op pj" data-act="mu-swap" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><div class="fila" style="justify-content:space-between;margin-top:6px"><p class="ayuda">Toca a alguien para cambiarlo de pareja.</p><button type="button" class="atajo" data-act="mu-savepreset">⭐ Guardar</button></div>'
       :'')+'</div>'+
       '<div class="card"><h3>Reglas</h3><p class="campo">Juego a</p><div class="seg">'+[30,40].map(v=>'<button type="button" data-act="mu-target" data-v="'+v+'" aria-pressed="'+(s.target===v)+'">'+v+' tantos</button>').join('')+'</div>'+
       '<p class="campo">Juegos por vaca</p><div class="seg">'+[1,2,3,4,5].map(v=>'<button type="button" data-act="mu-juegos" data-v="'+v+'" aria-pressed="'+(s.juegos===v)+'">'+v+'</button>').join('')+'</div>'+
@@ -1516,6 +1532,12 @@ app.addEventListener('click',e=>{
     case 'ch-quit':quit('chinchon');break;
     /* mus */
     case 'mu-pick':{const s=UI.mus;if(!s.ids.includes(pid)&&s.ids.length>=4){toast('Al mus se juega de cuatro.',true);break;}togglePick(s.ids,pid);musPairs();render();break;}
+    case 'mu-sug':{const sg=musSugerencia();if(sg){musAplica(sg.a,sg.b);render();}break;}
+    case 'mu-preset':{const q=D.mus.presets.find(x=>x.id===id);if(q){musAplica(q.a,q.b);render();}break;}
+    case 'mu-delpreset':{const q=D.mus.presets.find(x=>x.id===id);if(q&&confirm('¿Borrar «'+q.name+'»?')){D.mus.presets=D.mus.presets.filter(x=>x.id!==id);save();render();}break;}
+    case 'mu-savepreset':{const s=UI.mus;if(s.a.length!==2||s.b.length!==2)break;const nm=(prompt('Nombre para estas parejas (por ejemplo, Familia):','')||'').trim().slice(0,24);if(!nm)break;
+      const k=q=>q.a.slice().sort().join()+'/'+q.b.slice().sort().join();const ex=D.mus.presets.find(q=>q.name.toLowerCase()===nm.toLowerCase());
+      if(ex){ex.a=s.a.slice();ex.b=s.b.slice();}else D.mus.presets.push({id:uid(),name:nm,a:s.a.slice(),b:s.b.slice()});save();toast('Guardado: «'+nm+'».');render();break;}
     case 'mu-reyes':{const s=UI.mus,x=s.ids.slice().sort(()=>Math.random()-.5);s.a=x.slice(0,2);s.b=x.slice(2);vib();flash('👑 '+pName(s.a[0])+' y '+pName(s.a[1]));render();break;}
     case 'mu-esmano':{const g=D.mus.live;g.sent={mano:pid,der:null};render();break;}
     case 'mu-esder':{const g=D.mus.live;g.sent.der=pid;render();break;}
