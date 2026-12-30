@@ -170,7 +170,7 @@ input:focus{border-color:var(--felt);outline:none}
 .cobox .lab{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;margin-right:4px}
 .cochip{font:900 19px/1 Archivo,system-ui,sans-serif;padding:5px 9px;border-radius:8px;background:#fff;border:1px dashed #C99A00}
 .cochip.first{background:#FFC400;border:1px solid var(--ink)}
-.mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mod{min-height:54px;border-radius:16px;border:2px solid var(--line);background:var(--card);font:900 17px/1 Archivo,system-ui,sans-serif;text-transform:uppercase}
 .mod[data-m="2"][aria-pressed=true]{background:#C8312F;border-color:#C8312F;color:#fff}
 .mod[data-m="3"][aria-pressed=true]{background:#13804A;border-color:#13804A;color:#fff}
@@ -180,14 +180,17 @@ input:focus{border-color:var(--felt);outline:none}
 .hint.d{color:#C8312F}.hint.t{color:#13804A}
 .boardbox{max-width:520px;width:100%;margin:0 auto;aspect-ratio:1}
 .board{width:100%;height:100%;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.board .s{stroke:#9AA0A8;stroke-width:.35}
-.board .dk{fill:#1C1E23}.board .lt{fill:#EDE2C4}
-.board.md .dk,.board.mt .dk{fill:#C8312F}.board.md .lt,.board.mt .lt{fill:#13804A}
-.board.mt .s{stroke:#fff;stroke-width:.8}
-.board .ring{fill:#0E0F12}.board .numt{fill:#fff;font:800 9px Archivo,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.board .ob{fill:#13804A}.board .ib{fill:#C8312F}
+.board .s{stroke:#B9B4A6;stroke-width:.25}
+.board .dk{fill:#2A2A2A}.board .lt{fill:#EFE6C8}.board .rd{fill:#E3262B}.board .gr{fill:#14A04A}
+.board .ring{fill:#2A2A2A}.board .borde{fill:none;stroke:#EFE6C8;stroke-width:.9}
+.board .numt{fill:#EFE6C8;font:700 9.5px Archivo,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.board .ib{fill:#2A2A2A}
+.board .z{transition:opacity .15s,filter .15s}
+.board.md .z:not(.dbl),.board.mt .z:not(.tri){opacity:.28}
+.board.md .dbl,.board.mt .tri{filter:brightness(1.25) saturate(1.3);stroke:#fff;stroke-width:.6}
+.heat .s{stroke:var(--card);stroke-width:.8}
 .board .mk{pointer-events:none}
-.heat{width:84px;height:84px;flex:none;margin-left:auto}.heat .s{stroke:var(--card);stroke-width:.8}
+.heat{width:84px;height:84px;flex:none;margin-left:auto}
 #flash{white-space:nowrap;position:fixed;left:50%;top:45%;z-index:30;transform:translate(-50%,-50%);background:var(--ink);color:var(--gold);font:900 44px/1 Archivo,system-ui,sans-serif;padding:12px 22px;border-radius:18px;pointer-events:none;opacity:0}
 #flash.go{animation:pop .9s ease-out}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
@@ -200,6 +203,14 @@ input:focus{border-color:var(--felt);outline:none}
 .pc-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}
 .pc-row dt{color:var(--soft)}.pc-row dd{margin:0;font-weight:800;white-space:nowrap}
 dl{margin:0}
+.ed-dart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ed-dart button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--paper);font:900 20px/1 Archivo,system-ui,sans-serif}
+.ed-dart button[aria-pressed=true]{border-color:var(--ink);background:#fff;box-shadow:0 0 0 2px var(--gold)}
+.teclas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.teclas button{min-height:44px;border-radius:12px;background:var(--paper);border:2px solid var(--line);font:900 17px/1 Archivo,system-ui,sans-serif}
+.teclas button[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:var(--paper)}
+.lt-row{cursor:pointer}.lt-row:active{background:var(--paper)}
+.lt-row .ed{font-size:13px;color:var(--soft)}
 #modal{position:fixed;inset:0;z-index:40;background:#0A1A14b0;display:grid;place-items:center;padding:16px}
 .m-box{background:var(--card);border-radius:22px;padding:18px;width:min(100%,440px);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .m-box img{width:100%;border-radius:14px;display:block}
@@ -456,11 +467,6 @@ function addDart(d){
     if(!li.win){UI.dd.hold=li;holdT=setTimeout(()=>{UI.dd.hold=null;if(R.g==='dardos')render();},2200);}}
   UI.dd.mod=1;save();render();
 }
-function undoDart(){
-  const g=D.dardos.live;if(!g||!g.turns.length)return;
-  const t=g.turns[g.turns.length-1];t.d.pop();if(!t.d.length)g.turns.pop();
-  clearTimeout(holdT);UI.dd.hold=null;save();render();
-}
 const OPTS=(()=>{const o=[];for(let n=20;n>=1;n--)o.push({n,m:3});o.push({n:25,m:2});for(let n=20;n>=1;n--)o.push({n,m:1});o.push({n:25,m:1});for(let n=20;n>=1;n--)o.push({n,m:2});return o;})();
 const FIN_D=[20,16,8,18,12,10,4,2,19,17,15,14,13,11,9,7,6,5,3,1].map(n=>({n,m:2})).concat([{n:25,m:2}]);
 function checkout(rem,left,dout){
@@ -490,38 +496,42 @@ function dStats(pid){
 function gameAvg(c,pid){let d=0,p=0;c.info.forEach(t=>{if(t.p!==pid)return;d+=t.d.length;if(!t.bust)p+=t.sum;});return d?p/d*3:0;}
 const pt=(r,a)=>{const x=r*Math.sin(a*Math.PI/180),y=-r*Math.cos(a*Math.PI/180);return x.toFixed(2)+' '+y.toFixed(2);};
 const sect=(r0,r1,a0,a1)=>'M'+pt(r1,a0)+'A'+r1+' '+r1+' 0 0 1 '+pt(r1,a1)+'L'+pt(r0,a1)+'A'+r0+' '+r0+' 0 0 0 '+pt(r0,a0)+'Z';
+const BK=100/226,RB={bull:6.35*BK,ob:15.9*BK,ti:99*BK,to:107*BK,di:162*BK,dO:170*BK,num:196*BK};
 function boardSVG(o){
-  o=o||{};let h='<circle class="ring" r="100"/>';
-  SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9;
-    let fill='';if(o.heat)fill=' style="fill:'+o.color+';fill-opacity:'+(0.08+0.92*(o.heat[n]||0)/o.hmax).toFixed(2)+'"';
-    h+='<path class="s '+(i%2?'lt':'dk')+'" d="'+sect(15,78,a0,a1)+'"'+fill+'/>';
-    if(!o.heat){const p=pt(89,i*18).split(' ');h+='<text class="numt" x="'+p[0]+'" y="'+p[1]+'">'+n+'</text>';}
+  o=o||{};let h='';
+  if(o.heat){
+    h='<circle class="ring" r="100"/>';
+    SEG.forEach((n,i)=>{h+='<path class="s" d="'+sect(RB.ob,RB.dO,i*18-9,i*18+9)+'" style="fill:'+o.color+';fill-opacity:'+(0.08+0.92*(o.heat[n]||0)/o.hmax).toFixed(2)+'"/>';});
+    return h+'<circle class="s" r="'+RB.ob+'" style="fill:'+o.color+';fill-opacity:'+(0.08+0.92*(o.heat[25]||0)/o.hmax).toFixed(2)+'"/>';
+  }
+  h='<circle class="ring" r="100"/><circle class="borde" r="99"/>';
+  SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0,base=ev?'lt':'dk',ring=ev?'gr':'rd';
+    h+='<path class="s z sgl '+base+'" d="'+sect(RB.ob,RB.ti,a0,a1)+'"/><path class="s z tri '+ring+'" d="'+sect(RB.ti,RB.to,a0,a1)+'"/><path class="s z sgl '+base+'" d="'+sect(RB.to,RB.di,a0,a1)+'"/><path class="s z dbl '+ring+'" d="'+sect(RB.di,RB.dO,a0,a1)+'"/>';
+    const p=pt(RB.num,i*18).split(' ');h+='<text class="numt" x="'+p[0]+'" y="'+p[1]+'">'+n+'</text>';
   });
-  const bf=o.heat?' style="fill:'+o.color+';fill-opacity:'+(0.08+0.92*(o.heat[25]||0)/o.hmax).toFixed(2)+'"':'';
-  h+='<circle class="s ob" r="15"'+bf+'/><circle class="s ib" r="7"'+(o.heat?' style="fill:var(--ink)"':'')+'/>';
+  h+='<circle class="s z dbl rd" r="'+RB.ob.toFixed(2)+'"/><circle class="s z dbl ib" r="'+RB.bull.toFixed(2)+'"/>';
   const grp=[];(o.co||[]).forEach((c,k)=>{const g=grp.find(x=>x.c.n===c.n&&x.c.m===c.m);if(g)g.k.push(k+1);else grp.push({c,k:[k+1]});});
   grp.forEach(({c,k:ks},k)=>{
-    const first=k===0,st=' fill="rgba(255,196,0,'+(first?.42:.2)+')" stroke="#FFC400" stroke-width="'+(first?2.2:1.4)+'"'+(first?'':' stroke-dasharray="3 2"');
+    const first=k===0,st=' fill="rgba(255,196,0,'+(first?.5:.25)+')" stroke="#FFC400" stroke-width="'+(first?2:1.3)+'"'+(first?'':' stroke-dasharray="3 2"');
     let bx,by;
-    if(c.n===25){h+=c.m===2?'<circle class="mk" r="7"'+st+'/>':'<path class="mk" fill-rule="evenodd" d="M15 0A15 15 0 1 0 -15 0A15 15 0 1 0 15 0ZM7 0A7 7 0 1 1 -7 0A7 7 0 1 1 7 0Z"'+st+'/>';bx=0;by=c.m===2?0:-11;}
-    else{const i=SEG.indexOf(c.n),a=i*18,band=c.m===3?[40,54]:c.m===2?[64,78]:[15,78];
+    if(c.n===25){h+=c.m===2?'<circle class="mk" r="'+RB.bull.toFixed(2)+'"'+st+'/>':'<circle class="mk" r="'+((RB.ob+RB.bull)/2).toFixed(2)+'" fill="none" stroke="rgba(255,196,0,.9)" stroke-width="'+(RB.ob-RB.bull).toFixed(2)+'"/>';bx=0;by=c.m===2?0:-11;}
+    else{const i=SEG.indexOf(c.n),a=i*18,band=c.m===3?[RB.ti,RB.to]:c.m===2?[RB.di,RB.dO]:[RB.ob,RB.di];
       h+='<path class="mk" d="'+sect(band[0],band[1],a-9,a+9)+'"'+st+'/>';
-      const q=pt(c.m===2?71:c.m===3?47:30,a).split(' ');bx=+q[0];by=+q[1];}
+      const q=pt(c.m===2?RB.di-6:c.m===3?RB.ti-6:30,a).split(' ');bx=+q[0];by=+q[1];}
     const t=ks.join('º·')+'º '+lab(c),w=t.length*4.6+6;
     h+='<g class="mk"><rect x="'+(bx-w/2).toFixed(1)+'" y="'+(by-6).toFixed(1)+'" width="'+w.toFixed(1)+'" height="12" rx="3" fill="#FFC400" stroke="#141824" stroke-width=".8"/><text x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" fill="#141824" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Archivo, sans-serif">'+t+'</text></g>';
   });
-  (o.marks||[]).forEach((m,i)=>{const p=pt(m.r*100,m.t).split(' ');
-    h+='<g class="mk"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="5.2" fill="'+o.mc+'" stroke="#fff" stroke-width="1.4"/><text x="'+p[0]+'" y="'+p[1]+'" fill="#fff" font-size="6" font-weight="800" text-anchor="middle" dominant-baseline="central">'+(i+1)+'</text></g>';});
   return h;
 }
 function hitFromPoint(x,y){
   const d=Math.hypot(x,y);if(d>100)return null;
   let t=Math.atan2(x,-y)*180/Math.PI;if(t<0)t+=360;
-  const r=Math.round(d)/100,tt=Math.round(t*10)/10,m=UI.dd.mod;
-  if(d<=7)return {n:25,m:2,t:tt,r};
-  if(d<=15){if(m===3){toast('No existe el triple en el centro.',true);return null;}return {n:25,m:m===2?2:1,t:tt,r};}
-  if(d>=97)return {n:0,m:1,t:tt,r};
-  const i=Math.floor(((t+9)%360)/18);return {n:SEG[i],m,t:tt,r};
+  const r=Math.round(d*10)/1000,tt=Math.round(t*10)/10,m=UI.dd.mod;
+  if(d<=RB.bull)return {n:25,m:2,t:tt,r,q:1};
+  if(d<=RB.ob){if(m===3){toast('No existe el triple en el centro.',true);return null;}return {n:25,m:m===2?2:1,t:tt,r,q:1};}
+  if(d>RB.dO)return m===1?{n:0,m:1,t:tt,r,q:1}:null;
+  const i=Math.floor(((t+9)%360)/18),geo=d>=RB.di?2:(d>=RB.ti&&d<=RB.to?3:1);
+  return {n:SEG[i],m:m===1?geo:m,t:tt,r,q:1};
 }
 VIEWS.dardos=()=>{
   const subs=[['jugar','Jugar'+(D.dardos.live?' ●':'')],['partidas','Partidas'],['stats','Jugadores']];
@@ -549,7 +559,7 @@ function dPlay(){
   if(over){
     const w=c.winner,li=c.last;
     top='<div class="ganador"><span class="muted" style="font-weight:800">Partida terminada</span><div class="who" style="margin-top:8px">'+chip(P(w),44)+'<h2>¡Gana '+esc(pName(w))+'!</h2></div><p>Checkout de <b>'+li.sum+'</b> en '+plural(c.info.filter(t=>t.p===w).reduce((a,t)=>a+t.d.length,0),'dardo','dardos')+'.</p>'+
-      '<div class="fila" style="margin-top:14px"><button type="button" class="btn dark" data-act="dd-save">Guardar partida</button><button type="button" class="btn sm" data-act="dd-undo">Deshacer último</button></div></div>';
+      '<div class="fila" style="margin-top:14px"><button type="button" class="btn dark" data-act="dd-save">Guardar partida</button><button type="button" class="btn sm" data-act="dd-edit" data-i="'+(g.turns.length-1)+'">Editar último turno</button></div></div>';
   }else if(hold){
     const hp=P(hold.p);
     top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+colorIdx(hp)+')">'+chip(hp,46)+'<div><div class="lab">Turno terminado</div><div class="nm">'+esc(pName(hold.p))+'</div></div><div><div class="lab" style="text-align:right">Le quedan</div><div class="rem">'+hold.after+'</div></div></div>'+
@@ -557,18 +567,18 @@ function dPlay(){
       '<p class="ayuda">'+(hold.bust?'Se ha pasado: el turno no cuenta. ':'')+'Ahora tira <b>'+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
   }else{
     top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+chip(cp,46)+'<div><div class="lab">Tira</div><div class="nm">'+esc(pName(c.cur))+'</div></div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
-      '<div class="slots">'+[0,1,2].map(i=>'<div class="slot'+(darts[i]?' on':'')+'">'+(darts[i]?esc(lab(darts[i])):'·')+'</div>').join('')+'<div class="slot tot">'+darts.reduce((a,d)=>a+val(d),0)+'</div></div>'+
+      '<div class="slots">'+[0,1,2].map(i=>darts[i]?'<button type="button" class="slot on" data-act="dd-edit" data-i="'+(g.turns.length-1)+'" data-j="'+i+'" aria-label="Cambiar dardo '+(i+1)+'">'+esc(lab(darts[i]))+'</button>':'<div class="slot">·</div>').join('')+'<div class="slot tot">'+darts.reduce((a,d)=>a+val(d),0)+'</div></div>'+
       (co?'<div class="cobox"><span class="lab">Checkout</span>'+co.map((d,i)=>'<span class="cochip'+(i?'':' first')+'">'+(i+1)+'º '+esc(lab(d))+'</span>').join('<span>→</span>')+'</div>':(rem<=170&&rem>1?'<p class="ayuda">Sin cierre posible con '+plural(left,'dardo','dardos')+'.</p>':''));
   }
   const m=UI.dd.mod;
-  const mods='<div class="mods"><button type="button" class="mod" data-act="dd-mod" data-m="2" aria-pressed="'+(m===2)+'"'+(over?' disabled':'')+'>Doble</button><button type="button" class="mod" data-act="dd-mod" data-m="3" aria-pressed="'+(m===3)+'"'+(over?' disabled':'')+'>Triple</button><button type="button" class="mod" data-act="dd-miss"'+(over?' disabled':'')+'>Fallo</button><button type="button" class="mod" data-act="dd-undo"'+(g.turns.length?'':' disabled')+'>Deshacer</button></div>'+
-    '<p class="hint'+(m===2?' d':m===3?' t':'')+'">'+(m===2?'Doble activado: toca el número que ha dado':m===3?'Triple activado: toca el número que ha dado':(co&&!hold?'Las casillas amarillas cierran la partida.':'Toca donde ha caído el dardo. Si no da en la diana, pulsa Fallo.'))+'</p>';
-  const board='<div class="boardbox"><svg class="board'+(m===2?' md':m===3?' mt':'')+'" id="board" viewBox="-101 -101 202 202" role="img" aria-label="Diana: toca la casilla donde ha caído el dardo">'+boardSVG({marks:over||hold?[]:darts,mc:CHIPHEX[ci],co:over||hold?null:co})+'</svg></div>';
+  const mods='<div class="mods"><button type="button" class="mod" data-act="dd-mod" data-m="2" aria-pressed="'+(m===2)+'"'+(over?' disabled':'')+'>Doble</button><button type="button" class="mod" data-act="dd-mod" data-m="3" aria-pressed="'+(m===3)+'"'+(over?' disabled':'')+'>Triple</button><button type="button" class="mod" data-act="dd-miss"'+(over?' disabled':'')+'>Fallo</button></div>'+
+    '<p class="hint'+(m===2?' d':m===3?' t':'')+'">'+(m===2?'Doble activado: toca el número que ha dado':m===3?'Triple activado: toca el número que ha dado':(co&&!hold?'Las casillas amarillas cierran la partida.':'Toca donde ha caído el dardo. Para cambiar un dardo, tócalo arriba o en el historial.'))+'</p>';
+  const board='<div class="boardbox"><svg class="board'+(m===2?' md':m===3?' mt':'')+'" id="board" viewBox="-101 -101 202 202" role="img" aria-label="Diana: toca la casilla donde ha caído el dardo">'+boardSVG({co:over||hold?null:co})+'</svg></div>';
   const sb='<div class="card flush"><div style="padding:14px 16px 4px"><h3>Marcador · '+g.start+(g.dout?' · doble':'')+'</h3></div><div class="lista">'+g.order.map(id=>{
     const ds=c.info.filter(t=>t.p===id).reduce((a,t)=>a+t.d.length,0);
     return '<div class="sb'+(id===c.cur&&!over?' cur':'')+'">'+chip(P(id),32)+'<span style="font-weight:800">'+esc(pName(id))+'<small>Media '+nf1.format(gameAvg(c,id))+' · '+plural(ds,'dardo','dardos')+'</small></span><span class="r">'+c.rem[id]+'</span></div>';}).join('')+'</div></div>';
-  const lastT=c.info.filter(t=>t.closed).slice(-6).reverse();
-  const hist=lastT.length?'<div class="card flush"><div style="padding:14px 16px 4px"><h3>Últimos turnos</h3></div><div class="lista">'+lastT.map(t=>'<div class="lt-row">'+whoH(t.p,22)+'<span class="muted">'+t.d.map(lab).join(' · ')+'</span><b class="'+(t.bust?'bust':'')+'">'+(t.bust?'Bust':t.sum)+'</b></div>').join('')+'</div></div>':'';
+  const nT={};const allT=c.info.map((t,i)=>{nT[t.p]=(nT[t.p]||0)+1;return {t,i,n:nT[t.p]};}).filter(x=>x.t.closed).reverse();
+  const hist=allT.length?'<div class="card flush"><div style="padding:14px 16px 4px"><h3>Turnos</h3><p class="ayuda">Toca un turno para corregirlo.</p></div><div class="lista">'+allT.map(({t,i,n})=>'<div class="lt-row" role="button" tabindex="0" data-act="dd-edit" data-i="'+i+'">'+whoH(t.p,22)+'<span class="muted">'+n+'º · '+t.d.map(lab).join(' · ')+'</span><b class="'+(t.bust?'bust':'')+'">'+(t.bust?'Bust':t.sum)+' <span class="ed">✎</span></b></div>').join('')+'</div></div>':'';
   return top+mods+board+sb+hist+'<div><button type="button" class="link rojo" data-act="dd-quit">Abandonar partida</button></div>';
 }
 function dPartidas(){
@@ -614,6 +624,54 @@ function boardTap(e,b){
   const h=hitFromPoint(x,y);if(h)addDart(h);
 }
 
+/* --- Editar un turno --- */
+let ED=null;
+function openTurnEditor(i,j){
+  const g=D.dardos.live;if(!g||!g.turns[i])return;
+  clearTimeout(holdT);UI.dd.hold=null;
+  ED={i,j:Math.min(j||0,g.turns[i].d.length-1),d:g.turns[i].d.map(x=>Object.assign({},x)),m:1};
+  ED.m=ED.d[ED.j]?ED.d[ED.j].m:1;
+  drawEditor();
+}
+function drawEditor(){
+  closeModal();const g=D.dardos.live,tr=g.turns[ED.i],last=ED.i===g.turns.length-1;
+  const n=g.turns.slice(0,ED.i+1).filter(x=>x.p===tr.p).length;
+  const sel=ED.d[ED.j];
+  const m=document.createElement('div');m.id='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.innerHTML='<div class="m-box"><h3>Turno '+n+' de '+esc(pName(tr.p))+'</h3><p class="ayuda">Elige un dardo y cámbialo.</p>'+
+    '<div class="ed-dart">'+[0,1,2].map(k=>ED.d[k]?'<button type="button" data-e="dart" data-k="'+k+'" aria-pressed="'+(k===ED.j)+'">'+esc(lab(ED.d[k]))+'</button>':(k===ED.d.length?'<button type="button" data-e="add" style="border-style:dashed;color:var(--soft)">+ dardo</button>':'<span></span>')).join('')+'</div>'+
+    '<div class="seg" style="align-self:flex-start">'+[[1,'Simple'],[2,'Doble'],[3,'Triple']].map(([v,t])=>'<button type="button" data-e="m" data-v="'+v+'" aria-pressed="'+(ED.m===v)+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="teclas">'+[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5].slice().sort((a,b)=>a-b).map(v=>'<button type="button" data-e="n" data-v="'+v+'" aria-pressed="'+(!!sel&&sel.n===v)+'">'+v+'</button>').join('')+
+    '<button type="button" data-e="n" data-v="25" aria-pressed="'+(!!sel&&sel.n===25)+'" style="grid-column:span 2">Bull</button><button type="button" data-e="n" data-v="0" aria-pressed="'+(!!sel&&sel.n===0)+'" style="grid-column:span 3">Fallo (0)</button></div>'+
+    '<div class="fila"><button type="button" class="btn" data-e="ok">Guardar</button><button type="button" class="btn sm" data-e="no">Cancelar</button>'+(ED.d.length>1||last?'<button type="button" class="link rojo" data-e="del">Quitar dardo</button>':'')+'</div></div>';
+  m.addEventListener('click',e=>{
+    if(e.target===m){closeModal();ED=null;return;}
+    const b=e.target.closest('[data-e]');if(!b)return;const a=b.dataset.e,v=+b.dataset.v;
+    if(a==='dart'){ED.j=+b.dataset.k;ED.m=ED.d[ED.j].m;}
+    else if(a==='add'){ED.d.push({n:0,m:1,t:0,r:.9});ED.j=ED.d.length-1;ED.m=1;}
+    else if(a==='m'){ED.m=v;const d=ED.d[ED.j];if(d&&d.n&&!(d.n===25&&v===3))setDart(d,d.n,v);}
+    else if(a==='n'){const d=ED.d[ED.j];if(!d)return;let mm=v===0?1:ED.m;if(v===25&&mm===3)mm=2;setDart(d,v,mm);}
+    else if(a==='del'){ED.d.splice(ED.j,1);ED.j=Math.max(0,ED.j-1);if(ED.d[ED.j])ED.m=ED.d[ED.j].m;}
+    else if(a==='no'){closeModal();ED=null;return;}
+    else if(a==='ok'){saveTurnEdit();return;}
+    drawEditor();
+  });
+  document.body.appendChild(m);
+}
+function setDart(d,n,m){
+  d.n=n;d.m=n===0?1:m;d.q=1;
+  if(n===0){d.r=.85;}else if(n===25){d.t=0;d.r=d.m===2?.01:.05;}
+  else{d.t=SEG.indexOf(n)*18;d.r=d.m===3?103/226:d.m===2?166/226:60/226;}
+}
+function saveTurnEdit(){
+  const g=D.dardos.live;
+  if(ED.d.length)g.turns[ED.i].d=ED.d;else g.turns.splice(ED.i,1);
+  // si ahora alguien gana antes, lo que venía después ya no cuenta
+  const c=computeGame(g);
+  for(let k=0;k<c.info.length;k++){if(c.info[k].win){g.turns=g.turns.slice(0,k+1);break;}}
+  ED=null;closeModal();save();render();toast('Turno corregido.');
+}
+
 /* --- GIF de una partida en una diana real --- */
 function gifEncoder(W,H,pal){
   let buf=new Uint8Array(1<<20),len=0;
@@ -644,6 +702,12 @@ function gifEncoder(W,H,pal){
 function makePal(){const p=new Uint8Array(768);for(let i=0;i<216;i++){p[i*3]=(i/36|0)*51;p[i*3+1]=((i/6|0)%6)*51;p[i*3+2]=(i%6)*51;}for(let j=0;j<40;j++){const v=Math.round(j*255/39);p[(216+j)*3]=p[(216+j)*3+1]=p[(216+j)*3+2]=v;}return p;}
 function quant(d){const o=new Uint8Array(d.length/4);for(let i=0,j=0;i<d.length;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);o[j]=mx-mn<18?216+Math.round((r+g+b)/765*39):Math.round(r/51)*36+Math.round(g/51)*6+Math.round(b/51);}return o;}
 function realPos(d,cx,cy,k){
+  if(d.q){let t=d.t,mm=d.r*226,rr;
+    if(d.n===0)rr=Math.max(176,Math.min(200,mm));
+    else if(d.n===25)rr=d.m===2?Math.min(mm,5):Math.max(8,Math.min(15,mm));
+    else{const c=SEG.indexOf(d.n)*18;let off=((t-c+540)%360)-180;off=Math.max(-7,Math.min(7,off));t=c+off;
+      if(d.m===3)rr=Math.max(100,Math.min(106,mm));else if(d.m===2)rr=Math.max(163,Math.min(169,mm));else rr=(mm>=97&&mm<=109)?(mm<103?95:111):(mm>=160?156:Math.max(18,mm));}
+    const a=t*Math.PI/180;return [cx+rr*k*Math.sin(a),cy-rr*k*Math.cos(a)];}
   let t=d.t,rr,f=Math.max(0,Math.min(1,(d.r*100-15)/63)),j=((d.t*7.3)%1+1)%1;
   if(d.n===0)rr=176+j*14;
   else if(d.n===25)rr=d.m===2?Math.min(1,d.r*100/7)*5.2:7.6+Math.max(0,Math.min(1,(d.r*100-7)/8))*7.2;
@@ -652,16 +716,16 @@ function realPos(d,cx,cy,k){
   const a=t*Math.PI/180;return [cx+rr*k*Math.sin(a),cy-rr*k*Math.cos(a)];
 }
 function drawBoard(ctx,cx,cy,k){
-  const C={dk:'#1A1A1A',lt:'#FFFFCC',rd:'#CC3333',gr:'#339933',wire:'#999999'};
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx,cy,226*k,0,7);ctx.fill();
+  const C={dk:'#2A2A2A',lt:'#EFE6C8',rd:'#E3262B',gr:'#14A04A',wire:'#B9B4A6'};
+  ctx.fillStyle='#2A2A2A';ctx.beginPath();ctx.arc(cx,cy,226*k,0,7);ctx.fill();ctx.strokeStyle='#EFE6C8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,224*k,0,7);ctx.stroke();
   const ann=(r0,r1,a0,a1,col)=>{const A0=(a0-90)*Math.PI/180,A1=(a1-90)*Math.PI/180;ctx.beginPath();ctx.arc(cx,cy,r1*k,A0,A1);ctx.arc(cx,cy,r0*k,A1,A0,true);ctx.closePath();ctx.fillStyle=col;ctx.fill();};
-  SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0;ann(15.9,99,a0,a1,ev?C.dk:C.lt);ann(99,107,a0,a1,ev?C.rd:C.gr);ann(107,162,a0,a1,ev?C.dk:C.lt);ann(162,170,a0,a1,ev?C.rd:C.gr);});
+  SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0;ann(15.9,99,a0,a1,ev?C.lt:C.dk);ann(99,107,a0,a1,ev?C.gr:C.rd);ann(107,162,a0,a1,ev?C.lt:C.dk);ann(162,170,a0,a1,ev?C.gr:C.rd);});
   ctx.strokeStyle=C.wire;ctx.lineWidth=1;
   [170,162,107,99].forEach(r=>{ctx.beginPath();ctx.arc(cx,cy,r*k,0,7);ctx.stroke();});
   for(let i=0;i<20;i++){const a=(i*18-9-90)*Math.PI/180;ctx.beginPath();ctx.moveTo(cx+15.9*k*Math.cos(a),cy+15.9*k*Math.sin(a));ctx.lineTo(cx+170*k*Math.cos(a),cy+170*k*Math.sin(a));ctx.stroke();}
-  ctx.fillStyle=C.gr;ctx.beginPath();ctx.arc(cx,cy,15.9*k,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle=C.rd;ctx.beginPath();ctx.arc(cx,cy,6.35*k,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='900 '+Math.round(24*k)+'px Archivo, Impact, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=C.rd;ctx.beginPath();ctx.arc(cx,cy,15.9*k,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=C.dk;ctx.beginPath();ctx.arc(cx,cy,6.35*k,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#EFE6C8';ctx.font='700 '+Math.round(24*k)+'px Archivo, Impact, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   SEG.forEach((n,i)=>{const a=(i*18-90)*Math.PI/180;ctx.fillText(String(n),cx+196*k*Math.cos(a),cy+196*k*Math.sin(a));});
 }
 function drawDart(ctx,x,y,s,col){
@@ -1169,7 +1233,7 @@ app.addEventListener('click',e=>{
     case 'dd-go':if(!UI.dd.ids.length){toast('Toca arriba a los jugadores que van a tirar.',true);break;}UI.dd.mod=1;newLive('dardos',{start:UI.dd.start,dout:UI.dd.dout,order:UI.dd.ids.slice(),turns:[]});break;
     case 'dd-mod':{const m=+t.dataset.m;UI.dd.mod=UI.dd.mod===m?1:m;render();break;}
     case 'dd-miss':addDart({n:0,m:1,t:Math.round(Math.random()*3600)/10,r:.9});break;
-    case 'dd-undo':undoDart();break;
+    case 'dd-edit':openTurnEditor(+t.dataset.i,t.dataset.j!=null?+t.dataset.j:0);break;
     case 'dd-skip':clearTimeout(holdT);UI.dd.hold=null;render();break;
     case 'dd-save':dSave();break;
     case 'dd-quit':quit('dardos');break;
@@ -1290,7 +1354,6 @@ document.addEventListener('keydown',e=>{
   if(R.g!=='dardos'||!D.dardos.live||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   if(e.key==='d'||e.key==='D'){UI.dd.mod=UI.dd.mod===2?1:2;render();}
   else if(e.key==='t'||e.key==='T'){UI.dd.mod=UI.dd.mod===3?1:3;render();}
-  else if(e.key==='Backspace'){e.preventDefault();undoDart();}
 });
 
 route();
