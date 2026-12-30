@@ -175,6 +175,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .ry-f{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:6px}.ry-c .ry-f{margin:0}
 .bi-marc{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0}.bi-p{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 var(--line)}.bi-p.w{background:var(--gold)}.bi-n{font:900 54px/1 Archivo,system-ui,sans-serif}
 .bi-opts{display:grid;gap:8px}.bi-opts .op{justify-content:flex-start;text-align:left;min-height:48px}.bi-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bi-q .op:first-child{grid-column:1/-1}.bi-q .op{justify-content:center}
+.esic{display:block;flex:none}.esic2{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:8px;background:#F3E2B0}.es-ics{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.es-ics>span{display:inline-flex;align-items:center;gap:1px;font-size:13px}.es-cic{display:flex;margin-top:16px}
 .es-orden{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.es-orden li{display:flex;gap:8px;align-items:center}
 .es-mr{display:flex;align-items:center;gap:8px;min-height:40px;flex-wrap:wrap}.es-mn{font-weight:800;min-width:64px}.es-big{margin-left:auto;font-size:26px;font-weight:900}.es-n{min-width:24px;text-align:center;font-size:20px}
 .es-escs .es-mn{flex:1}.es-tot{display:grid;gap:4px;margin-top:8px}.es-manos{padding-left:0;list-style:none;display:grid;gap:12px;margin:8px 0 12px}.es-mh{display:flex;gap:8px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line,#e6dcc6);padding-bottom:4px;margin-bottom:4px}.es-manos .es-mr{min-height:32px}
@@ -559,7 +560,7 @@ const LOGOS={
     '<circle cx="34.2" cy="13.8" r="3.3" fill="none" stroke="#FFF7E6" stroke-width="2.6"/><circle cx="13.8" cy="34.2" r="3.3" fill="none" stroke="#FFF7E6" stroke-width="2.6"/></svg>',
   billar:()=>'<svg width="50" height="50" viewBox="0 0 50 50"><circle cx="25" cy="25" r="22" fill="#1E1E1E"/><ellipse cx="17" cy="15" rx="7" ry="4.4" fill="#fff" opacity=".22" transform="rotate(-30 17 15)"/><circle cx="25" cy="25" r="10" fill="#FFF7E6"/><text x="25" y="30.6" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="15" fill="#1E1E1E">8</text></svg>',
   chinchon:()=>'<svg width="54" height="50" viewBox="0 0 54 50">'+['#2C7D3C','#2457B8','#B8282A'].map((c,i)=>'<g transform="rotate('+(i*16-16)+' 27 46)"><rect x="16" y="6" width="22" height="32" rx="3.4" fill="'+c+'" stroke="#FFF7E6" stroke-width="1.6"/><text x="27" y="27" text-anchor="middle" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="12" fill="#FFF7E6">'+(5+i)+'</text></g>').join('')+'</svg>',
-  escoba:()=>'<svg width="50" height="50" viewBox="0 0 50 50"><rect x="23.4" y="2" width="3.4" height="27" rx="1.7" fill="#8A5A33" transform="rotate(18 25 25)"/><path d="M14 30h22l5 16H9z" fill="#E8B92C" transform="rotate(18 25 38)"/><path d="M14 33.6h22" stroke="#9A6D00" stroke-width="1.6" transform="rotate(18 25 38)"/><path d="M15 39l-2 7M21 39l-1 7M27 39v7M33 39l1 7" stroke="#9A6D00" stroke-width="1.3" transform="rotate(18 25 38)"/></svg>',
+  escoba:()=>'<svg width="50" height="50" viewBox="0 0 50 50"><g transform="rotate(20 25 26)"><rect x="23.3" y="2" width="3.4" height="29" rx="1.7" fill="#8A5A33"/><path d="M15 30h20l5 16H10z" fill="#E8B92C"/><path d="M14.2 33.6h21.6" stroke="#9A6D00" stroke-width="1.6"/><path d="M16 39l-1.6 7M22 39l-.6 7M28 39l.6 7M34 39l1.6 7" stroke="#9A6D00" stroke-width="1.3"/></g></svg>',
   pepino:()=>'<svg width="54" height="46" viewBox="0 0 54 46"><g transform="rotate(-28 27 23)"><rect x="4" y="13" width="46" height="20" rx="10" fill="#3E9A45"/><rect x="8" y="16" width="38" height="6" rx="3" fill="#7CC36C" opacity=".7"/>'+[12,20,28,36,43].map((x,i)=>'<circle cx="'+x+'" cy="'+(i%2?27:24)+'" r="1.2" fill="#1F5F26"/>').join('')+'<path d="M50 23c3-2 3.6-5 2.6-7" stroke="#2C7D3C" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>',
   culo:()=>'<svg width="50" height="50" viewBox="0 0 50 50"><path d="M13 11l4 6 5-9 3 9 3-9 5 9 4-6 1 10H12z" fill="#F2B233" stroke="#9A6D00" stroke-width="1.2" stroke-linejoin="round"/><path d="M25 26c-6-4-15-2-15 7 0 6 6 11 15 11s15-5 15-11c0-9-9-11-15-7z" fill="#F29A7E"/><path d="M25 27v16" stroke="#C9614A" stroke-width="1.8" stroke-linecap="round"/><path d="M14 34q2 4 6 5" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6" stroke-linecap="round"/></svg>',
   ajedrez:()=>'<svg width="44" height="50" viewBox="0 0 44 50"><path d="M12 44h22l-2-6H14z" fill="#1E1E1E"/><rect x="9" y="44" width="28" height="4.5" rx="2" fill="#1E1E1E"/><path d="M15 38c1-7 4-10 4-14-3 1-6 3-8 2-2-1-2-3-1-5l9-11c1-2 2-5 1-7 4 1 6 3 7 5 6 3 9 10 9 17 0 5-1 9-2 13z" fill="#1E1E1E"/><circle cx="22" cy="13.5" r="1.6" fill="#FFF7E6"/><path d="M27 12c3 3 5 8 5 14" stroke="#FFF7E6" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
@@ -2165,14 +2166,21 @@ function viewPuntos(k){
 }
 /* --- Escoba --- */
 const ESCAT=[['siete','7 de oros'],['sietes','Más sietes'],['cartas','Más cartas'],['oros','Más oros']];
+const esIc={
+  sietes:s=>'<svg class="esic" width="'+Math.round(s*.72)+'" height="'+s+'" viewBox="0 0 40 56" aria-hidden="true"><rect x="1.5" y="1.5" width="37" height="53" rx="5" fill="#FFF7E6" stroke="#1E1E1E" stroke-width="3"/><text x="20" y="30" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="34" fill="#1E1E1E">7</text></svg>',
+  oros:s=>'<svg class="esic" width="'+s+'" height="'+s+'" viewBox="-10 -10 20 20" aria-hidden="true"><circle r="9.6" fill="'+PFONDO.oros+'"/>'+paloSVG('oros',0,0,1.3)+'</svg>',
+  cartas:s=>'<svg class="esic" width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="6" width="20" height="28" rx="3" fill="#2457B8" stroke="#1E1E1E" stroke-width="2" transform="rotate(-14 15 20)"/><rect x="14" y="5" width="20" height="28" rx="3" fill="#B8282A" stroke="#1E1E1E" stroke-width="2" transform="rotate(8 24 19)"/><rect x="17.5" y="9" width="13" height="20" rx="1.6" fill="none" stroke="#FFF7E6" stroke-width="1.4" transform="rotate(8 24 19)"/></svg>',
+  escoba:s=>LOGOS.escoba().replace('width="50" height="50"','class="esic" width="'+s+'" height="'+s+'" aria-hidden="true"')};
+esIc.siete=s=>'<span class="esic2">'+esIc.sietes(s)+esIc.oros(Math.round(s*.8))+'</span>';
+const esLab={siete:'7 de oros',sietes:'Más sietes',cartas:'Más cartas',oros:'Más oros',escoba:'Escobas'};
 const esNew=()=>({siete:null,sietes:[],cartas:[],oros:[],esc:{}});
 function esPts(r){if(!r||!r.cat)return r||{};const p={},c=r.cat;
   const add=(id,n)=>{if(id)p[id]=(p[id]||0)+n;};
   add(c.siete,1);['sietes','cartas','oros'].forEach(q=>(c[q]||[]).forEach(id=>add(id,1)));
   Object.keys(c.esc||{}).forEach(id=>add(id,c.esc[id]||0));return p;}
-function esDe(r,id){if(!r||!r.cat)return '';const c=r.cat,o=[];
-  if(c.siete===id)o.push('7 de oros');if((c.sietes||[]).includes(id))o.push('sietes');if((c.cartas||[]).includes(id))o.push('cartas');if((c.oros||[]).includes(id))o.push('oros');
-  const e=(c.esc||{})[id]||0;if(e)o.push(e===1?'1 escoba':e+' escobas');return o.join(' · ');}
+function esDe(r,id){if(!r||!r.cat)return '';const c=r.cat,o=[],t=q=>'<span title="'+esLab[q]+'">'+esIc[q](20)+'</span>';
+  if(c.siete===id)o.push(t('siete'));if((c.sietes||[]).includes(id))o.push(t('sietes'));if((c.cartas||[]).includes(id))o.push(t('cartas'));if((c.oros||[]).includes(id))o.push(t('oros'));
+  const e=(c.esc||{})[id]||0;if(e)o.push('<span title="Escobas">'+esIc.escoba(22)+(e>1?'<b>×'+e+'</b>':'')+'</span>');return '<span class="es-ics">'+o.join('')+'</span>';}
 function esState(g){const tot={};g.order.forEach(id=>tot[id]=0);g.rounds.forEach(r=>{const p=esPts(r);Object.keys(p).forEach(id=>{if(id in tot)tot[id]+=p[id];});});
   const ranking=g.order.slice().sort((a,b)=>tot[b]-tot[a]),top=tot[ranking[0]];
   const done=top>=g.target&&ranking.filter(id=>tot[id]===top).length===1;
@@ -2182,7 +2190,7 @@ function esManos(g){if(!g.rounds.length)return '';
   return '<ol class="es-manos">'+g.rounds.map((r,i)=>{const p=esPts(r),mano=r.mano||(r.cat?esMano(g,i):null);
     const ids=g.order.filter(id=>p[id]);
     return '<li><div class="es-mh"><b>Mano '+(i+1)+'</b>'+(mano?'<span class="ayuda">de mano '+esc(pName(mano))+'</span>':'')+'</div>'+
-      (ids.length?ids.map(id=>'<div class="es-mr">'+chip(P(id),22)+'<span class="es-mn">'+esc(pName(id))+'</span><b>+'+p[id]+'</b><span class="ayuda">'+esDe(r,id)+'</span></div>').join(''):'<span class="ayuda">Sin puntos</span>')+'</li>';}).join('')+'</ol>';}
+      (ids.length?ids.map(id=>'<div class="es-mr">'+chip(P(id),22)+'<span class="es-mn">'+esc(pName(id))+'</span><b>+'+p[id]+'</b>'+esDe(r,id)+'</div>').join(''):'<span class="ayuda">Sin puntos</span>')+'</li>';}).join('')+'</ol>';}
 VIEWS.escoba=()=>{
   const k='escoba',s=UI.es,t=R.t||'jugar';let body;
   if(t==='elo')body=eloH(k);else if(t==='stats')body=jugadoresSimple(k,'es');
@@ -2201,8 +2209,8 @@ VIEWS.escoba=()=>{
     else{const pb=(q,id,on)=>'<button type="button" class="op pj" data-act="es-c" data-v="'+q+'" data-pid="'+esc(id)+'" aria-pressed="'+on+'">'+chip(P(id),24)+esc(pName(id))+'</button>';
       const ok=r.siete&&r.sietes.length&&r.cartas.length&&r.oros.length;
       body=marc+'<div class="card"><div class="fila" style="justify-content:space-between"><h3>Mano '+(g.rounds.length+1)+'</h3><span class="who">'+chip(P(mano),22)+'<span class="ayuda">de mano '+esc(pName(mano))+'</span></span></div>'+
-        ESCAT.map(([q,l])=>'<p class="campo">'+l+(q==='siete'?'':' <span class="muted">· si empatan, marca a todos</span>')+'</p><div class="fila">'+g.order.map(id=>pb(q,id,q==='siete'?r.siete===id:r[q].includes(id))).join('')+'</div>').join('')+
-        '<p class="campo">Escobas</p><div class="es-escs">'+g.order.map(id=>{const n=r.esc[id]||0;return '<div class="es-mr">'+chip(P(id),24)+'<span class="es-mn">'+esc(pName(id))+'</span><button type="button" class="btn sm" data-act="es-esc" data-pid="'+esc(id)+'" data-v="-1" aria-label="Quitar escoba"'+(n?'':' disabled')+'>−</button><b class="es-n">'+n+'</b><button type="button" class="btn sm" data-act="es-esc" data-pid="'+esc(id)+'" data-v="1" aria-label="Añadir escoba">+</button></div>';}).join('')+'</div>'+
+        ESCAT.map(([q,l])=>'<p class="campo es-cic" title="'+l+'" aria-label="'+l+'">'+esIc[q](30)+'</p><div class="fila">'+g.order.map(id=>pb(q,id,q==='siete'?r.siete===id:r[q].includes(id))).join('')+'</div>').join('')+
+        '<p class="campo es-cic" title="Escobas" aria-label="Escobas">'+esIc.escoba(34)+'</p><div class="es-escs">'+g.order.map(id=>{const n=r.esc[id]||0;return '<div class="es-mr">'+chip(P(id),24)+'<span class="es-mn">'+esc(pName(id))+'</span><button type="button" class="btn sm" data-act="es-esc" data-pid="'+esc(id)+'" data-v="-1" aria-label="Quitar escoba"'+(n?'':' disabled')+'>−</button><b class="es-n">'+n+'</b><button type="button" class="btn sm" data-act="es-esc" data-pid="'+esc(id)+'" data-v="1" aria-label="Añadir escoba">+</button></div>';}).join('')+'</div>'+
         '<div class="fila" style="margin-top:14px"><button type="button" class="btn" data-act="es-round"'+(ok?'':' disabled')+'>Apuntar mano</button>'+(g.rounds.length?'<button type="button" class="btn sm" data-act="es-undo">Deshacer</button>':'')+'</div></div>';}
     if(g.rounds.length)body+='<div class="card"><h3>Manos</h3>'+esManos(g)+'</div>';
     body+='<div><button type="button" class="link rojo" data-act="g-quit" data-k="escoba">Abandonar</button></div>';}
