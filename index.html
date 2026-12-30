@@ -95,6 +95,8 @@ input:focus{border-color:var(--felt);outline:none}
 .lista>*+*{border-top:1px solid var(--line)}
 .item{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .item .r{margin-left:auto;text-align:right}
+.buscador{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.buscador input{flex:1;min-width:160px;-webkit-appearance:none;appearance:none;padding-left:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235E6B64' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 12px 50%/18px no-repeat}
 .ayuda{font-size:14px;color:var(--soft);font-weight:500}
 .orden{display:flex;align-items:center;gap:10px;padding:8px 0}
 .orden .n{font:900 18px/1 Archivo,system-ui,sans-serif;color:var(--soft);width:20px}
@@ -166,10 +168,16 @@ input:focus{border-color:var(--felt);outline:none}
 .slot.on{border-style:solid;border-color:var(--ink)}
 .slot.tot{border:none;background:none;font-size:28px;padding:8px 4px}
 .slot.bust{color:var(--red);font-size:22px}
-.cobox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;background:#FFF3C4;border:2px solid #E8B800}
-.cobox .lab{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;margin-right:4px}
-.cochip{font:900 19px/1 Archivo,system-ui,sans-serif;padding:5px 9px;border-radius:8px;background:#fff;border:1px dashed #C99A00}
-.cochip.first{background:#FFC400;border:1px solid var(--ink)}
+.cobox{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;background:#FFE27A;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);animation:latido 1.6s ease-in-out infinite}
+@keyframes latido{50%{transform:scale(1.015)}}
+.cobox .lab{font:900 22px/1 Archivo,system-ui,sans-serif;font-stretch:115%;text-transform:uppercase}
+.cobox .lab small{display:block;font:700 13px/1.3 Archivo,system-ui,sans-serif;text-transform:none;margin-top:4px;color:#5a4700}
+.cochips{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.cochip{font:900 24px/1 Archivo,system-ui,sans-serif;padding:7px 10px;white-space:nowrap;border-radius:12px;background:#fff;border:2px dashed #9A7800}
+.cochip.first{background:var(--ink);color:var(--gold);border:2px solid var(--ink)}
+.cochip small{font-size:12px;opacity:.7;margin-right:3px}
+.nocierre{background:var(--paper);border:2px dashed var(--line);border-radius:14px;padding:10px 12px;font-weight:700;color:var(--soft);font-size:14px}
+.badge{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;background:#ffffff22;border-radius:8px;padding:3px 7px;margin-top:6px}
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mod{min-height:54px;border-radius:16px;border:2px solid var(--line);background:var(--card);font:900 17px/1 Archivo,system-ui,sans-serif;text-transform:uppercase}
 .mod[data-m="2"][aria-pressed=true]{background:#C8312F;border-color:#C8312F;color:#fff}
@@ -211,6 +219,13 @@ dl{margin:0}
 .teclas button[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:var(--paper)}
 .lt-row{cursor:pointer}.lt-row:active{background:var(--paper)}
 .lt-row .ed{font-size:13px;color:var(--soft)}
+.plegable{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;padding:12px 16px}
+.plegable:active{background:var(--paper)}
+.pl-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pl-res{display:flex;flex-wrap:wrap;gap:6px}
+.flecha{font-size:18px;color:var(--soft);flex:none}
+.pl-body{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px}
+.lista>[hidden]{display:none!important}
 #modal{position:fixed;inset:0;z-index:40;background:#0A1A14b0;display:grid;place-items:center;padding:16px}
 .m-box{background:var(--card);border-radius:22px;padding:18px;width:min(100%,440px);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .m-box img{width:100%;border-radius:14px;display:block}
@@ -303,10 +318,27 @@ const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const colorIdx=p=>{const c=p&&p.color;return Number.isInteger(c)&&c>=0&&c<8?c:7;};
 function chip(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:var(--c'+colorIdx(p)+');--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
 const whoH=(id,s)=>'<span class="who">'+chip(P(id),s||28)+'<span>'+esc(pName(id))+'</span></span>';
-function pickH(sel,act){
-  if(!D.players.length)return '<p class="ayuda">Todavía no hay amigos. <a href="#/amigos" class="link">Añádelos aquí</a>.</p>';
-  return '<div class="fila" role="group" aria-label="Jugadores">'+D.players.map(p=>'<button type="button" class="op pj" data-act="'+act+'" data-pid="'+esc(p.id)+'" aria-pressed="'+sel.includes(p.id)+'">'+chip(p,34)+esc(p.name)+'</button>').join('')+'</div>';
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function buscaH(key,ph,addAct){
+  UI.busca=UI.busca||{};const q=UI.busca[key]||'';
+  return '<div class="buscador"><input type="search" data-busca="'+key+'" placeholder="'+esc(ph||'Buscar amigo…')+'" value="'+esc(q)+'" autocomplete="off" enterkeyhint="search" aria-label="Buscar">'+(addAct?'<button type="button" class="btn sm nuevo" data-act="quick-add" data-for="'+addAct+'" hidden></button>':'')+'</div>';
 }
+function pickH(sel,act){
+  const ps=D.players.slice().sort((a,b)=>(sel.includes(b.id)-sel.includes(a.id))||0);
+  return '<div data-buscable="'+act+'">'+buscaH(act,'Buscar o añadir amigo…',act)+
+    '<div class="fila" role="group" aria-label="Jugadores" style="margin-top:10px">'+ps.map(p=>'<button type="button" class="op pj" data-n="'+esc(norm(p.name))+'" data-act="'+act+'" data-pid="'+esc(p.id)+'" aria-pressed="'+sel.includes(p.id)+'">'+chip(p,34)+esc(p.name)+(sel.includes(p.id)?' ✓':'')+'</button>').join('')+'</div>'+
+    (D.players.length?'':'<p class="ayuda" style="margin-top:8px">Escribe un nombre arriba para añadir a tu primer amigo.</p>')+'</div>';
+}
+function aplicaBusca(inp){
+  const box=inp.closest('[data-buscable]');if(!box)return;
+  const q=norm(inp.value);UI.busca=UI.busca||{};UI.busca[inp.dataset.busca]=inp.value;
+  let exact=false;
+  box.querySelectorAll('[data-n]').forEach(el=>{const n=el.dataset.n;if(n===q)exact=true;el.hidden=!!q&&!n.includes(q);});
+  const add=box.querySelector('.nuevo');
+  if(add){add.hidden=!q||exact;add.textContent='+ Añadir «'+inp.value.trim().slice(0,24)+'»';}
+}
+function aplicaBuscas(){document.querySelectorAll('[data-busca]').forEach(aplicaBusca);}
+const PICKS={'dd-pick':()=>UI.dd.ids,'mc-pick':()=>UI.mc.ids,'ch-pick':()=>UI.ch.ids,'az-pick':()=>UI.az.sel,'pk-pick':()=>UI.pk.draft&&UI.pk.draft.sel};
 function ordenH(ids,actUp){
   return ids.map((id,i)=>'<div class="orden"><span class="n">'+(i+1)+'</span>'+whoH(id)+(i?'<button type="button" class="btn sm" style="margin-left:auto" data-act="'+actUp+'" data-i="'+i+'" aria-label="Subir">↑</button>':'')+'</div>').join('');
 }
@@ -352,6 +384,7 @@ const VIEWS={};
 function render(){
   const v=(VIEWS[R.g||'lobby'])();
   app.innerHTML=v.html;
+  aplicaBuscas();
   if(v.after)v.after();
 }
 
@@ -564,11 +597,12 @@ function dPlay(){
     const hp=P(hold.p);
     top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+colorIdx(hp)+')">'+chip(hp,46)+'<div><div class="lab">Turno terminado</div><div class="nm">'+esc(pName(hold.p))+'</div></div><div><div class="lab" style="text-align:right">Le quedan</div><div class="rem">'+hold.after+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>'<div class="slot'+(hold.d[i]?' on':'')+'">'+(hold.d[i]?esc(lab(hold.d[i])):'·')+'</div>').join('')+'<div class="slot tot'+(hold.bust?' bust':'')+'">'+(hold.bust?'Bust':hold.sum)+'</div></div>'+
-      '<p class="ayuda">'+(hold.bust?'Se ha pasado: el turno no cuenta. ':'')+'Ahora tira <b>'+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
+      '<p class="ayuda">'+(hold.bust?bustWhy(hold,g)+' El turno no cuenta. ':'')+'Ahora tira <b>'+esc(pName(c.cur))+'</b> ('+c.rem[c.cur]+'). <button type="button" class="link" data-act="dd-skip">Seguir ya</button></p>';
   }else{
-    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+chip(cp,46)+'<div><div class="lab">Tira</div><div class="nm">'+esc(pName(c.cur))+'</div></div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
+    top='<div class="turn" style="box-shadow:inset 6px 0 0 var(--c'+ci+')">'+chip(cp,46)+'<div><div class="lab">Tira</div><div class="nm">'+esc(pName(c.cur))+'</div>'+(g.dout?'<span class="badge">Cierre con doble</span>':'')+'</div><div><div class="lab" style="text-align:right">Restan</div><div class="rem">'+rem+'</div></div></div>'+
       '<div class="slots">'+[0,1,2].map(i=>darts[i]?'<button type="button" class="slot on" data-act="dd-edit" data-i="'+(g.turns.length-1)+'" data-j="'+i+'" aria-label="Cambiar dardo '+(i+1)+'">'+esc(lab(darts[i]))+'</button>':'<div class="slot">·</div>').join('')+'<div class="slot tot">'+darts.reduce((a,d)=>a+val(d),0)+'</div></div>'+
-      (co?'<div class="cobox"><span class="lab">Checkout</span>'+co.map((d,i)=>'<span class="cochip'+(i?'':' first')+'">'+(i+1)+'º '+esc(lab(d))+'</span>').join('<span>→</span>')+'</div>':(rem<=170&&rem>1?'<p class="ayuda">Sin cierre posible con '+plural(left,'dardo','dardos')+'.</p>':''));
+      (co?'<div class="cobox" role="status"><span class="lab">🎯 ¡Puedes cerrar '+rem+'!<small>'+(co.length===1?'Con un solo dardo':'En '+co.length+' dardos')+(g.dout?', acabando en doble':'')+'. Las zonas amarillas de la diana son las que cierran.</small></span><div class="cochips">'+co.map((d,i)=>'<span class="cochip'+(i?'':' first')+'"><small>'+(i+1)+'º</small>'+esc(lab(d))+'</span>').join('<b>→</b>')+'</div></div>'
+        :(g.dout&&rem===1?'':(rem<=(g.dout?170:180)?'<p class="nocierre">Con '+plural(left,'dardo','dardos')+' no se puede cerrar '+rem+(g.dout?' acabando en doble':'')+'. Deja un número que puedas cerrar.</p>':'')));
   }
   const m=UI.dd.mod;
   const mods='<div class="mods"><button type="button" class="mod" data-act="dd-mod" data-m="2" aria-pressed="'+(m===2)+'"'+(over?' disabled':'')+'>Doble</button><button type="button" class="mod" data-act="dd-mod" data-m="3" aria-pressed="'+(m===3)+'"'+(over?' disabled':'')+'>Triple</button><button type="button" class="mod" data-act="dd-miss"'+(over?' disabled':'')+'>Fallo</button></div>'+
@@ -586,28 +620,46 @@ function dPartidas(){
   if(!list.length)return vacioH('🎯','Cuando termines una partida y la guardes, aparecerá aquí con todos sus turnos.','<a class="btn" href="#/dardos/jugar">Jugar una partida</a>');
   return '<div class="card flush lista">'+list.map(g=>{
     const c=computeGame(g),open=!!UI.dd.open[g.id];
-    const res=g.order.slice().sort((a,b)=>c.rem[a]-c.rem[b]).map(id=>'<span class="res'+(id===g.winner?' w':'')+'">'+chip(P(id),24)+esc(pName(id))+' <span class="muted">'+(id===g.winner?'ganó':'quedó en '+c.rem[id])+' · '+nf1.format(gameAvg(c,id))+'</span></span>').join('');
+    const rest=g.order.filter(id=>id!==g.winner).sort((a,b)=>c.rem[a]-c.rem[b]);
+    const head='<button type="button" class="plegable" data-act="dd-toggle" data-id="'+esc(g.id)+'" aria-expanded="'+open+'"><span class="pl-top"><small class="muted">'+fechaH(g.date)+' · '+g.start+(g.dout?' doble':'')+'</small><span class="flecha">'+(open?'▴':'▾')+'</span></span>'+
+      '<span class="pl-res"><span class="res w">🏆 '+chip(P(g.winner),22)+esc(pName(g.winner))+'</span>'+rest.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">quedó en '+c.rem[id]+'</span></span>').join('')+'</span></button>';
     let bd='';
     if(open){
       const rounds=[];c.info.forEach(t=>{const k=c.info.filter(x=>x.p===t.p).indexOf(t);(rounds[k]=rounds[k]||{})[t.p]=t;});
-      bd='<div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th>'+g.order.map(id=>'<th>'+esc(pName(id))+'</th>').join('')+'</tr></thead><tbody>'+
+      bd='<div class="pl-body"><div class="res-wrap">'+g.order.map(id=>'<span class="res">'+chip(P(id),22)+esc(pName(id))+' <span class="muted">media '+nf1.format(gameAvg(c,id))+'</span></span>').join('')+'</div>'+
+        '<div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th>'+g.order.map(id=>'<th>'+esc(pName(id))+'</th>').join('')+'</tr></thead><tbody>'+
         rounds.map((r,i)=>'<tr><td><b>'+(i+1)+'</b></td>'+g.order.map(id=>{const t=r[id];if(!t)return '<td class="muted">—</td>';
           return '<td><b class="'+(t.bust?'bust':'')+'">'+(t.bust?'Bust':(t.win?'✓ '+t.sum:t.sum))+'</b><br><small class="muted">'+t.d.map(lab).join(' · ')+' → '+t.after+'</small></td>';}).join('')+'</tr>').join('')+'</tbody></table></div>'+
-        '<div class="fila"><span class="campo" style="margin:0">GIF de</span>'+g.order.map(id=>'<button type="button" class="op pj" data-act="dd-gif" data-id="'+esc(g.id)+'" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>';
+        '<div class="fila"><span class="campo" style="margin:0">GIF de</span>'+g.order.map(id=>'<button type="button" class="op pj" data-act="dd-gif" data-id="'+esc(g.id)+'" data-pid="'+esc(id)+'">'+chip(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>'+
+        '<div><button type="button" class="link rojo" data-act="dd-del" data-id="'+esc(g.id)+'">Borrar partida</button></div></div>';
     }
-    return '<article class="sess"><div class="fila" style="justify-content:space-between"><div><b>'+fechaH(g.date)+'</b> <span class="muted">· '+g.start+(g.dout?' con doble':'')+'</span></div><div class="fila"><button type="button" class="btn sm" data-act="dd-toggle" data-id="'+esc(g.id)+'">'+(open?'Ocultar':'Ver turnos')+'</button><button type="button" class="link rojo" data-act="dd-del" data-id="'+esc(g.id)+'">Borrar</button></div></div><div class="res-wrap">'+res+'</div>'+bd+'</article>';
+    return '<article>'+head+bd+'</article>';
   }).join('')+'</div>';
 }
 function dJugadores(){
+  UI.dd.openP=UI.dd.openP||{};
   const ps=D.players.filter(p=>D.dardos.games.some(g=>g.order.includes(p.id)));
   if(!ps.length)return vacioH('📊','Las estadísticas de cada jugador aparecen cuando guardes partidas.');
-  return ps.map(p=>{
-    const s=dStats(p.id),hmax=Math.max(1,...Object.values(s.heat));
+  const st={};ps.forEach(p=>st[p.id]=dStats(p.id));
+  ps.sort((a,b)=>st[b.id].wins-st[a.id].wins||st[b.id].avg-st[a.id].avg);
+  return '<div data-buscable="dd-stats">'+buscaH('dd-stats','Buscar jugador…')+'<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{
+    const s=st[p.id],open=!!UI.dd.openP[p.id];
     const row=(a,b)=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>';
-    return '<article class="card"><div class="who" style="width:100%">'+chip(p,46)+'<h3 style="font-size:24px">'+esc(p.name)+'</h3><svg class="heat board" viewBox="-101 -101 202 202" role="img" aria-label="Dónde más da '+esc(p.name)+'">'+boardSVG({heat:s.heat,hmax,color:CHIPHEX[colorIdx(p)]})+'</svg></div><dl style="margin-top:10px">'+
-      row('Partidas',s.games)+row('Victorias',s.wins+' · '+Math.round(s.wins/s.games*100)+'%')+row('Media (3 dardos)',nf1.format(s.avg))+row('Mejor turno',s.best)+
-      row('180 / 140+ / 100+',s.t180+' · '+s.t140+' · '+s.t100)+row('Mejor checkout',s.hiCo||'—')+row('Partida más corta',s.bestLeg?plural(s.bestLeg,'dardo','dardos'):'—')+row('Dobles · triples',s.dbl+' · '+s.tri)+row('Dardos tirados',s.darts)+'</dl></article>';
-  }).join('');
+    let bd='';
+    if(open){const hmax=Math.max(1,...Object.values(s.heat));
+      bd='<div class="pl-body"><div class="fila" style="flex-wrap:nowrap;align-items:flex-start"><dl style="flex:1">'+
+      row('Victorias',s.wins+' de '+s.games+' · '+Math.round(s.wins/s.games*100)+'%')+row('Media (3 dardos)',nf1.format(s.avg))+row('Mejor turno',s.best)+
+      row('180 / 140+ / 100+',s.t180+' · '+s.t140+' · '+s.t100)+row('Mejor checkout',s.hiCo||'—')+row('Partida más corta',s.bestLeg?plural(s.bestLeg,'dardo','dardos'):'—')+row('Dobles · triples',s.dbl+' · '+s.tri)+row('Dardos tirados',s.darts)+'</dl>'+
+      '<svg class="heat board" viewBox="-101 -101 202 202" role="img" aria-label="Dónde más da '+esc(p.name)+'">'+boardSVG({heat:s.heat,hmax,color:CHIPHEX[colorIdx(p)]})+'</svg></div><p class="ayuda" style="margin-top:6px">La diana pequeña muestra dónde más da: cuanto más intenso, más dardos.</p></div>';}
+    return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable" data-act="dd-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+open+'"><span class="pl-top"><span class="who">'+chip(p,36)+'<span>'+esc(p.name)+'<small class="muted" style="display:block;font-size:13px">'+plural(s.games,'partida','partidas')+' · '+plural(s.wins,'victoria','victorias')+' · media '+nf1.format(s.avg)+'</small></span></span><span class="flecha">'+(open?'▴':'▾')+'</span></span></button>'+bd+'</article>';
+  }).join('')+'</div></div>';
+}
+function bustWhy(t,g){
+  let s=0;for(const d of t.d){s+=val(d);const left=t.before-s;
+    if(left<0)return 'Bust: se ha pasado de '+t.before+'.';
+    if(g.dout&&left===1)return 'Bust: con cierre con doble no te puedes quedar en 1 (no hay doble que valga 1).';
+    if(g.dout&&left===0&&d.m!==2)return 'Bust: ha llegado a 0 pero sin doble, y hay que cerrar con doble.';}
+  return 'Bust.';
 }
 function dSave(){
   const g=D.dardos.live,c=computeGame(g);if(!c.winner)return;
@@ -1219,6 +1271,10 @@ app.addEventListener('click',e=>{
   switch(a){
     /* amigos y datos */
     case 'np-color':UI.np.color=+t.dataset.i;render();break;
+    case 'quick-add':{const f=t.dataset.for,name=(UI.busca[f]||'').trim().slice(0,24);if(!name)break;
+      let p=D.players.find(q=>norm(q.name)===norm(name));
+      if(!p){const used=D.players.map(colorIdx);let col=0;for(let i=0;i<8;i++)if(!used.includes(i)){col=i;break;}p={id:uid(),name,color:col,createdAt:Date.now()};D.players.push(p);save();toast(name+' añadido a tus amigos.');}
+      const arr=PICKS[f]&&PICKS[f]();if(arr&&!arr.includes(p.id))arr.push(p.id);if(f==='dd-pick')UI.dd.tocado=1;UI.busca[f]='';render();break;}
     case 'p-color':{const p=P(pid);if(p){p.color=+t.dataset.i;save();render();}break;}
     case 'delp':if(confirm('¿Borrar a '+pName(pid)+'?')){D.players=D.players.filter(p=>p.id!==pid);save();render();}break;
     case 'exportar':exportar();break;
@@ -1237,6 +1293,7 @@ app.addEventListener('click',e=>{
     case 'dd-skip':clearTimeout(holdT);UI.dd.hold=null;render();break;
     case 'dd-save':dSave();break;
     case 'dd-quit':quit('dardos');break;
+    case 'dd-openp':UI.dd.openP[pid]=!UI.dd.openP[pid];render();break;
     case 'dd-toggle':UI.dd.open[id]=!UI.dd.open[id];render();break;
     case 'dd-del':if(confirm('¿Borrar esta partida?')){D.dardos.games=D.dardos.games.filter(g=>g.id!==id);save();render();}break;
     case 'dd-gif':{const g=D.dardos.games.find(x=>x.id===id);if(g)exportGif(g,pid);break;}
@@ -1309,6 +1366,7 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('input',e=>{
   const t=e.target;
+  if(t.dataset.busca!=null){aplicaBusca(t);return;}
   if(t.id==='np-name')UI.np.name=t.value;
   else if(t.dataset.pv&&UI.pk.draft){UI.pk.draft.vals[t.dataset.pv]=t.value;pkUpdateStatus();}
   else if(t.dataset.pb&&UI.pk.draft){const d=UI.pk.draft,c=d.buys[t.dataset.pid]||{buyin:'',rebuy:''};c[t.dataset.pb]=t.value;d.buys[t.dataset.pid]=c;}
@@ -1350,6 +1408,7 @@ app.addEventListener('submit',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.busca!=null){e.preventDefault();const box=e.target.closest('[data-buscable]');const first=box&&[...box.querySelectorAll('[data-n]')].find(x=>!x.hidden&&x.getAttribute('aria-pressed')!=='true');const add=box&&box.querySelector('.nuevo:not([hidden])');if(first&&e.target.value){UI.busca[e.target.dataset.busca]='';first.click();}else if(add)add.click();return;}
   if(e.key==='Escape'&&$('#modal')){closeModal();return;}
   if(R.g!=='dardos'||!D.dardos.live||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   if(e.key==='d'||e.key==='D'){UI.dd.mod=UI.dd.mod===2?1:2;render();}
