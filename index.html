@@ -46,7 +46,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:760px;
 @media(min-width:620px){.juegos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .juego{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--card);border-radius:22px;padding:16px 16px 14px;box-shadow:0 4px 0 var(--line);min-height:142px;transition:transform .08s,box-shadow .08s}
 .juego:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.juego .e{font-size:40px;line-height:1}
+.juego .e{font-size:40px;line-height:1;height:54px;display:flex;align-items:center}
 .juego h2{font:900 21px/1.05 Archivo,system-ui,sans-serif;font-stretch:115%;margin-top:auto}
 .juego small{font-size:13px;font-weight:600;color:var(--soft)}
 .juego .vivo{position:absolute;top:14px;right:14px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;border-radius:10px;padding:3px 8px}
@@ -154,6 +154,11 @@ input:focus{border-color:var(--felt);outline:none}
 .atajos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .atajo{display:inline-flex;align-items:center;border-radius:999px;background:var(--paper);border:2px solid var(--line);font-weight:800;font-size:14px;min-height:36px;padding:0 12px;color:var(--ink)}
 span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font-weight:800}span.atajo .x{padding:0 10px 0 4px;color:var(--soft);font-size:18px}
+.plegable.item{flex-direction:row;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.am-ics{display:flex;gap:4px;align-items:center;margin-right:6px}
+.am-body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.am-ed{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lista>[data-buscable],.lista>.buscador{margin:12px}
 .pj-row{display:flex;align-items:center;gap:6px}.pj-row .op{flex:1;justify-content:flex-start}
 .cbtn{flex:none;padding:2px;border-radius:8px}.cbtn:active{background:var(--line)}
 .carta,.dic{flex:none;display:inline-block;vertical-align:middle}
@@ -371,7 +376,7 @@ const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone
 
 /* ---------- datos ---------- */
 function vacio(){return {v:1,players:[],
-  dardos:{games:[],live:null},
+  dardos:{games:[],live:null,col:{}},
   poker:{sessions:[],payments:[],config:{base:1000,ref:0,cur:'€',stake:3}},
   marcador:{games:[],live:null},mus:{games:[],live:null,presets:[],cards:{}},chinchon:{games:[],live:null},parchis:{games:[],live:null},catan:{games:[],live:null,pref:{}},
   copia:0};}
@@ -379,6 +384,7 @@ function limpia(x){
   const o=vacio();if(!x||typeof x!=='object')return o;
   if(Array.isArray(x.players))o.players=x.players.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({id:p.id,name:p.name.slice(0,24),color:Number.isInteger(p.color)?p.color:7,createdAt:Number(p.createdAt)||0}));
   ['dardos','marcador','mus','chinchon','parchis','catan'].forEach(k=>{const v=x[k];if(v&&typeof v==='object'){o[k].games=Array.isArray(v.games)?v.games.filter(g=>g&&g.id):[];o[k].live=v.live&&typeof v.live==='object'?v.live:null;}});
+  o.dardos.col=x.dardos&&x.dardos.col&&typeof x.dardos.col==='object'?x.dardos.col:{};
   o.catan.pref=x.catan&&x.catan.pref&&typeof x.catan.pref==='object'?x.catan.pref:{};
   o.mus.cards=x.mus&&x.mus.cards&&typeof x.mus.cards==='object'?x.mus.cards:{};
   o.mus.presets=x.mus&&Array.isArray(x.mus.presets)?x.mus.presets.filter(q=>q&&q.id&&Array.isArray(q.a)&&Array.isArray(q.b)).map(q=>({id:q.id,name:String(q.name||'').slice(0,24),a:q.a.slice(0,2),b:q.b.slice(0,2)})):[];
@@ -404,7 +410,7 @@ const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const colorIdx=p=>{const c=p&&p.color;return Number.isInteger(c)&&c>=0&&c<8?c:7;};
 function chip(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:var(--c'+colorIdx(p)+');--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
-function diana(p,s){s=s||32;const c=CHIPHEX[colorIdx(p)],l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
+function diana(p,s){s=s||32;const dc=p&&D.dardos.col&&D.dardos.col[p.id],c=CHIPHEX[Number.isInteger(dc)?dc:colorIdx(p)],l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   let h='<circle r="100" fill="#1E1E1E"/>';
   SEG.forEach((n,i)=>{const a0=i*18-9,a1=i*18+9,ev=i%2===0;
     h+='<path d="'+sect(RB.ob,RB.ti,a0,a1)+'" fill="'+(ev?'#EFE6C8':'#2A2A2A')+'"/><path d="'+sect(RB.ti,RB.to,a0,a1)+'" fill="'+(ev?'#14A04A':'#E3262B')+'"/><path d="'+sect(RB.to,RB.di,a0,a1)+'" fill="'+(ev?'#EFE6C8':'#2A2A2A')+'"/><path d="'+sect(RB.di,RB.dO,a0,a1)+'" fill="'+(ev?'#14A04A':'#E3262B')+'"/>';});
@@ -495,13 +501,25 @@ const amtClass=v=>v>0.004?'gain':(v<-0.004?'loss':'zero');
 /* ---------- router ---------- */
 const R={g:'',t:''};
 const UI={}; // estado temporal de cada pantalla
+const LOGOS={
+  mus:()=>'<svg width="40" height="54" viewBox="0 0 40 56"><rect x="1" y="1" width="38" height="54" rx="4" fill="#FFFDF7" stroke="#C9C2B0" stroke-width="1.2"/><rect x="4" y="4" width="32" height="48" rx="1" fill="none" stroke="#2A3550" stroke-width=".7"/>'+
+    '<text x="6" y="11" font-family="Georgia,serif" font-size="7" fill="#2A3550">1</text>'+
+    '<path d="M20 8.5c1.6 1.4 1.6 3 0 4.2-1.6-1.2-1.6-2.8 0-4.2z" fill="#2E8A3E"/><path d="M15 15q5-4 10 0l-1.4 2.2h-7.2z" fill="#E8B92C" stroke="#8A6A10" stroke-width=".5"/>'+
+    '<path d="M11.5 17.5h17l-1 2.6h-15z" fill="#E8B92C" stroke="#8A6A10" stroke-width=".5"/><path d="M12.5 20.1h15l-.8 2.2H13.3z" fill="#3D7FC9"/>'+
+    '<path d="M13.3 22.3h13.4c-.4 7-2.8 10-6.7 10.6-3.9-.6-6.3-3.6-6.7-10.6z" fill="#D2382F" stroke="#7A1A15" stroke-width=".5"/><path d="M15 25.5q5 2 10 0M15.8 28.6q4.2 1.6 8.4 0" stroke="#F2C230" stroke-width=".9" fill="none"/>'+
+    '<path d="M17.4 32.8h5.2l-1 3.2h-3.2z" fill="#E8B92C" stroke="#8A6A10" stroke-width=".5"/><rect x="18.8" y="36" width="2.4" height="5" fill="#6FA8D6"/>'+
+    '<path d="M15 41h10l1.6 3H13.4z" fill="#E8B92C" stroke="#8A6A10" stroke-width=".5"/><rect x="11" y="44" width="18" height="3" rx=".6" fill="#6FA8D6" stroke="#2A5A8A" stroke-width=".5"/>'+
+    '<text x="34" y="50" font-family="Georgia,serif" font-size="7" fill="#2A3550" transform="rotate(180 33 48)">1</text></svg>',
+  catan:()=>'<svg width="46" height="46" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#C42126"/><path d="M24 5l16 9.2v19.6L24 43 8 33.8V14.2z" fill="#FBE27A"/>'+
+    '<path d="M11.4 16.2L24 9l12.6 7.2V24H11.4z" fill="#C42126"/><path d="M15.6 24a8.4 8.4 0 0 1 16.8 0z" fill="#FBE27A"/><rect x="11" y="24" width="26" height="1.3" fill="#C42126"/>'+
+    '<path d="M13.4 31.2l2.2-4.6 2.2 4.6zM16.8 32.4l2-4 2 4z" fill="#C42126"/><path d="M31 31l2.6-5 2.4 4.4z" fill="#C42126"/>'+
+    '<path d="M9.6 34.6l12.4-1.6 4.4-3.6 9.4 1.2M22 33l3.6 7.4" stroke="#C42126" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>'
+};
 const JUEGOS=[
   {k:'dardos',e:'🎯',n:'Dardos',d:'301, 501, con diana táctil'},
   {k:'poker',e:'♠️',n:'Póker',d:'Ganancias, deudas y ELO'},
   {k:'mus',e:'🂡',n:'Mus',d:'Piedras, juegos y vacas'},
-  {k:'chinchon',e:'🃏',n:'Chinchón',d:'Puntos hasta 100'},
   {k:'catan',e:'🏝️',n:'Catan',d:'Puntos, ruta, ejército y dados'},
-  {k:'parchis',e:'🎲',n:'Parchís',d:'Dado, turnos y fichas'},
   {k:'amigos',e:'👥',n:'Amigos',d:'Los jugadores de la mesa',mas:1},
   {k:'marcador',e:'📋',n:'Marcador',d:'Para cualquier juego',mas:1},
   {k:'azar',e:'🪙',n:'Moneda y dados',d:'Cara o cruz, dados, equipos',mas:1}
@@ -541,7 +559,7 @@ VIEWS.lobby=()=>{
   const cards=lst.map(j=>{
     const n=partidasDe(j.k),live=D[j.k]&&D[j.k].live;
     const sm=j.k==='amigos'?plural(n,'amigo','amigos'):(n==null?j.d:(n?plural(n,'partida','partidas'):j.d));
-    return '<a class="juego" href="#/'+j.k+'">'+(live?'<span class="vivo">En juego</span>':'')+'<span class="e" aria-hidden="true">'+j.e+'</span><h2>'+j.n+'</h2><small>'+esc(sm)+'</small></a>';
+    return '<a class="juego" href="#/'+j.k+'">'+(live?'<span class="vivo">En juego</span>':'')+'<span class="e" aria-hidden="true">'+(LOGOS[j.k]?LOGOS[j.k]():j.e)+'</span><h2>'+j.n+'</h2><small>'+esc(sm)+'</small></a>';
   }).join('');
   const inst=IOS&&!APP?'<div class="instala"><b>Ponla en tu pantalla de inicio</b>En Safari toca Compartir ⬆️ y luego «Añadir a pantalla de inicio». Se abre como una app y Safari no borra tus partidas.</div>':'';
   const nav='<nav class="sub" aria-label="Secciones"><a href="#/"'+(mas?'':' aria-current="page"')+'>Juegos</a><a href="#/mas"'+(mas?' aria-current="page"':'')+'>Amigos y más</a></nav>';
@@ -563,10 +581,18 @@ function usos(id){
 VIEWS.amigos=()=>{
   const sw=(sel,act,pid)=>'<div class="sw-row" role="group" aria-label="Color">'+COLORS.map((n,i)=>'<button type="button" class="sw" style="--c:var(--c'+i+')" data-act="'+act+'" data-i="'+i+'"'+(pid?' data-pid="'+esc(pid)+'"':'')+' aria-pressed="'+(sel===i)+'" aria-label="'+n+'"></button>').join('')+'</div>';
   const add='<form class="card" data-form="amigo"><h3>Añadir amigo</h3><p class="campo">Nombre</p><input id="np-name" type="text" maxlength="24" autocomplete="off" value="'+esc(UI.np.name)+'"><p class="campo">Ficha</p>'+sw(UI.np.color,'np-color')+'<div style="margin-top:16px"><button class="btn full" type="submit">Añadir</button></div></form>';
-  const list=D.players.length?'<div class="card flush lista">'+D.players.map(p=>{
-    const n=usos(p.id);
-    return '<div class="item" style="flex-wrap:wrap">'+chip(p,40)+'<input type="text" maxlength="24" data-rename="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="Nombre" style="flex:1;min-width:140px">'+
-      '<div style="width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+sw(colorIdx(p),'p-color',p.id)+'<span class="r">'+(n?'<span class="ayuda">'+plural(n,'registro','registros')+'</span>':'<button type="button" class="link rojo" data-act="delp" data-pid="'+esc(p.id)+'">Borrar</button>')+'</span></div></div>';
+  UI.amOpen=UI.amOpen||null;
+  const csw=(id,cur,act,opts)=>'<div class="sw-row" role="group">'+opts.map(([k,hex,lab])=>'<button type="button" class="sw" style="--c:'+hex+'" data-act="'+act+'" data-pid="'+esc(id)+'" data-v="'+k+'" aria-pressed="'+(cur===k)+'" aria-label="'+lab+'"></button>').join('')+'</div>';
+  const list=D.players.length?'<div class="card flush lista" data-buscable="am">'+buscaH('am','Buscar amigo…')+D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>{
+    const n=usos(p.id),op=UI.amOpen===p.id,dc=D.dardos.col[p.id];
+    const ic='<span class="am-ics">'+chip(p,26)+diana(p,26)+carta(p,28)+ciudad(caLast(p.id),26)+'</span>';
+    return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="am-open" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'"><b style="flex:1;text-align:left">'+esc(p.name)+'</b>'+ic+'<span class="flecha">▾</span></button>'+
+      (op?'<div class="am-body"><p class="campo">Nombre</p><input type="text" maxlength="24" data-rename="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="Nombre">'+
+        '<p class="campo">♠️ Póker · ficha</p><div class="am-ed">'+chip(p,38)+sw(colorIdx(p),'p-color',p.id)+'</div>'+
+        '<p class="campo">🎯 Dardos · diana</p><div class="am-ed">'+diana(p,38)+csw(p.id,Number.isInteger(dc)?String(dc):String(colorIdx(p)),'am-dcol',COLORS.map((c,i)=>[String(i),'var(--c'+i+')',c]))+'</div>'+
+        '<p class="campo">Mus · carta</p><div class="am-ed"><button type="button" class="cbtn" data-act="mu-carta" data-pid="'+esc(p.id)+'">'+carta(p,48)+'</button><span class="ayuda">'+cartaNom(cartaDe(p.id))+' · toca para cambiar</span></div>'+
+        '<p class="campo">Catan · ciudad</p><div class="am-ed">'+ciudad(caLast(p.id),38)+csw(p.id,caLast(p.id),'am-ccol',CACOL.map(([k,h])=>[k,h,k]))+'</div>'+
+        '<div style="margin-top:14px;text-align:right">'+(n?'<span class="ayuda">'+plural(n,'registro','registros')+'</span>':'<button type="button" class="link rojo" data-act="delp" data-pid="'+esc(p.id)+'">Borrar</button>')+'</div></div>':'')+'</article>';
   }).join('')+'</div>':'';
   return {html:header('Amigos')+'<main>'+add+list+'</main>'};
 };
@@ -1581,6 +1607,9 @@ app.addEventListener('click',e=>{
       let p=D.players.find(q=>norm(q.name)===norm(name));
       if(!p){const used=D.players.map(colorIdx);let col=0;for(let i=0;i<8;i++)if(!used.includes(i)){col=i;break;}p={id:uid(),name,color:col,createdAt:Date.now()};D.players.push(p);save();toast(name+' añadido a tus amigos.');}
       const arr=PICKS[f]&&PICKS[f]();if(arr&&!arr.includes(p.id))arr.push(p.id);if(f==='mu-pick'){if(arr.length>4){arr.pop();toast('Al mus se juega de cuatro.',true);}musPairs();}if(f==='dd-pick')UI.dd.tocado=1;UI.busca[f]='';render();break;}
+    case 'am-open':UI.amOpen=UI.amOpen===pid?null:pid;render();break;
+    case 'am-dcol':D.dardos.col[pid]=+t.dataset.v;save();render();break;
+    case 'am-ccol':D.catan.pref[pid]=t.dataset.v;save();render();break;
     case 'p-color':{const p=P(pid);if(p){p.color=+t.dataset.i;save();render();}break;}
     case 'delp':if(confirm('¿Borrar a '+pName(pid)+'?')){D.players=D.players.filter(p=>p.id!==pid);save();render();}break;
     case 'exportar':exportar();break;
