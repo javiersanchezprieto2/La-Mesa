@@ -338,7 +338,8 @@ function aplicaBusca(inp){
   const box=inp.closest('[data-buscable]');if(!box)return;
   const q=norm(inp.value);UI.busca=UI.busca||{};UI.busca[inp.dataset.busca]=inp.value;
   let exact=false;
-  box.querySelectorAll('[data-n]').forEach(el=>{const n=el.dataset.n;if(n===q)exact=true;el.hidden=!!q&&!n.includes(q);});
+  const pick=!!box.querySelector('.nuevo');
+  box.querySelectorAll('[data-n]').forEach(el=>{const n=el.dataset.n;if(n===q)exact=true;el.hidden=q?!n.includes(q):(pick&&el.getAttribute('aria-pressed')!=='true');});
   const add=box.querySelector('.nuevo');
   if(add){add.hidden=!q||exact;add.textContent='+ Añadir «'+inp.value.trim().slice(0,24)+'»';}
 }
@@ -593,9 +594,8 @@ function dSetup(){
     '<div class="card"><h3>Modalidad</h3><div class="seg" style="margin-top:12px">'+modes.map(m=>'<button type="button" data-act="dd-start" data-v="'+m+'" aria-pressed="'+(st.start===m)+'">'+m+'</button>').join('')+'<button type="button" data-act="dd-start" data-v="c" aria-pressed="'+isC+'">Otra</button></div>'+
     (isC?'<p class="campo">Puntos de salida</p><input id="dd-custom" type="number" inputmode="numeric" min="11" max="2001" value="'+st.start+'" style="max-width:160px">':'')+
     '<label class="fila" style="margin-top:14px;font-weight:800;min-height:44px"><input type="checkbox" id="dd-dout" style="width:24px;height:24px"'+(st.dout?' checked':'')+'> Cerrar con doble</label>'+
-    '<label class="fila" style="margin-top:6px;font-weight:800;min-height:44px"><input type="checkbox" id="dd-rebut" style="width:24px;height:24px"'+(st.rebut?' checked':'')+'> Rebuttal</label>'+
-    '<p class="ayuda">Si alguien cierra, los que aún no han tirado en esa ronda tienen su turno. Si alguno también cierra, es empate. Quien ya tiró antes en la ronda no tiene rebuttal.</p>'+
     '<p class="ayuda">Si está marcado, hay que acabar justo en 0 con un doble o el bull. Pasarse de 0 siempre es bust.</p>'+
+    '<label class="fila" style="margin-top:6px;font-weight:800;min-height:44px"><input type="checkbox" id="dd-rebut" style="width:24px;height:24px"'+(st.rebut?' checked':'')+'> Rebuttal</label>'+
     '<div style="margin-top:16px"><button type="button" class="btn full" data-act="dd-go">'+(st.ids.length?'Empezar '+st.start:'Elige quién juega')+'</button></div></div>';
 }
 function dPlay(){
@@ -1287,6 +1287,7 @@ app.addEventListener('click',e=>{
   if(b&&!e.target.closest('[data-act]')){boardTap(e,b);return;}
   const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
   const a=t.dataset.act,pid=t.dataset.pid,id=t.dataset.id,v=t.dataset.v;
+  if(PICKS[a]&&UI.busca)UI.busca[a]='';
   switch(a){
     /* amigos y datos */
     case 'np-color':UI.np.color=+t.dataset.i;render();break;
