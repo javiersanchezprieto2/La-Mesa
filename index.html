@@ -175,6 +175,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .ry-f{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:6px}.ry-c .ry-f{margin:0}
 .bi-marc{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0}.bi-p{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 var(--line)}.bi-p.w{background:var(--gold)}.bi-n{font:900 54px/1 Archivo,system-ui,sans-serif}
 .bi-opts{display:grid;gap:8px}.bi-opts .op{justify-content:flex-start;text-align:left;min-height:48px}.bi-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bi-q .op:first-child{grid-column:1/-1}.bi-q .op{justify-content:center}
+.bi-bolas{display:flex;gap:2px}.bi-turno .lab{font-weight:800;color:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .bi-hist{margin:8px 0 10px 18px;display:grid;gap:6px}
 .am-ics{display:flex;gap:4px;align-items:center;margin-right:6px}
 .am-body{padding:4px 16px 16px;border-top:1px solid var(--line)}
@@ -1742,7 +1743,7 @@ app.addEventListener('click',e=>{
     case 'quick-add':{const f=t.dataset.for,name=(UI.busca[f]||'').trim().slice(0,24);if(!name)break;
       let p=D.players.find(q=>norm(q.name)===norm(name));
       if(!p){const used=D.players.map(colorIdx);let col=0;for(let i=0;i<8;i++)if(!used.includes(i)){col=i;break;}p={id:uid(),name,color:col,createdAt:Date.now()};D.players.push(p);save();toast(name+' añadido a tus amigos.');}
-      const arr=PICKS[f]&&PICKS[f]();if(arr&&!arr.includes(p.id))arr.push(p.id);if(f==='mu-pick'){if(arr.length>4){arr.pop();toast('Al mus se juega de cuatro.',true);}musPairs();}if(f==='dd-pick')UI.dd.tocado=1;if((f==='aj-pick'||f==='ry-pick'||f==='bi-pick')&&arr.length>2){arr.pop();toast('Se juega de dos.',true);}if(f==='tb-pick')tbEquipos();UI.busca[f]='';render();break;}
+      const arr=PICKS[f]&&PICKS[f]();if(arr&&!arr.includes(p.id))arr.push(p.id);if(f==='mu-pick'){if(arr.length>4){arr.pop();toast('Al mus se juega de cuatro.',true);}musPairs();}if(f==='dd-pick')UI.dd.tocado=1;if(f==='bi-pick'&&arr.length>2*UI.bi.size){arr.pop();toast('Ya están todos.',true);}if((f==='aj-pick'||f==='ry-pick')&&arr.length>2){arr.pop();toast('Se juega de dos.',true);}if(f==='tb-pick')tbEquipos();UI.busca[f]='';render();break;}
     case 'st-open':UI.st.open[pid]=!UI.st.open[pid];render();break;
     case 'st-sort':UI.st.sort=v;render();break;
     case 'am-open':UI.amOpen=UI.amOpen===pid?null:pid;render();break;
@@ -1949,7 +1950,7 @@ const RELOJ={'0':null,'3+2':[3,2],'5+0':[5,0],'10+0':[10,0],'15+10':[15,10]};
 function resDe(k,g){// id -> 'w' | 'd' | 'l'
   const o={};
   if(k==='ajedrez'){const [w,b]=g.order;o[w]=g.res==='w'?'w':g.res==='d'?'d':'l';o[b]=g.res==='b'?'w':g.res==='d'?'d':'l';}
-  else if(k==='tabu'){['a','b'].forEach(t=>(g[t].ids||[]).forEach(id=>o[id]=!g.winner?'d':g.winner===t?'w':'l'));}
+  else if(k==='tabu'||k==='billar'){if(k==='billar')g=biNorm(g);['a','b'].forEach(t=>(g[t].ids||[]).forEach(id=>o[id]=!g.winner?'d':g.winner===t?'w':'l'));}
   else{const w=g.winner!==undefined?g.winner:(g.ranking&&g.ranking[0]);g.order.forEach(id=>o[id]=!w?'d':w===id?'w':'l');}
   return o;
 }
@@ -1957,7 +1958,8 @@ function eloSimple(k){
   const R={},last={},n={},peak={},get=id=>R[id]==null?1000:R[id];
   D[k].games.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(g=>{
     const r=resDe(k,g),A=Object.keys(r).filter(id=>P(id)&&r[id]!=='l'?true:false),ids=Object.keys(r).filter(P);if(ids.length<2)return;
-    let sa,sb;if(k==='tabu'){sa=(g.a.ids||[]).filter(P);sb=(g.b.ids||[]).filter(P);}else{sa=[ids[0]];sb=[ids[1]];}
+    if(k==='billar')g=biNorm(g);
+    let sa,sb;if(k==='tabu'||k==='billar'){sa=(g.a.ids||[]).filter(P);sb=(g.b.ids||[]).filter(P);}else{sa=[ids[0]];sb=[ids[1]];}
     if(!sa.length||!sb.length)return;
     const ra=sa.reduce((x,id)=>x+get(id),0)/sa.length,rb=sb.reduce((x,id)=>x+get(id),0)/sb.length,E=1/(1+Math.pow(10,(rb-ra)/400)),S=r[sa[0]]==='w'?1:r[sa[0]]==='d'?.5:0,d=32*(S-E);
     sa.forEach(id=>{R[id]=get(id)+d;last[id]=d;});sb.forEach(id=>{R[id]=get(id)-d;last[id]=-d;});
@@ -2129,7 +2131,7 @@ const PTS={escoba:{pre:'es',n:'Escoba',targets:[15,21,31],def:21,modo:'gana'},pe
 UI.es={ids:[],target:21,modo:'gana',neg:{},open:{},openP:{},sortP:'win'};
 UI.pe={ids:[],target:100,modo:'pierde',neg:{},open:{},openP:{},sortP:'win'};
 UI.cu={ids:[],cur:[],open:{},openP:{},sortP:'win'};
-UI.bi={ids:[],modo:'8',bo:3,open:{},openP:{},sortP:'win'};
+UI.bi={ids:[],a:[],b:[],size:1,bo:3,open:{},openP:{},sortP:'win'};
 UI.ch.open=UI.ch.open||{};UI.ch.openP=UI.ch.openP||{};UI.ch.sortP=UI.ch.sortP||'win';
 function ptsState(g){const tot=totals(g),hit=g.order.filter(id=>tot[id]>=g.target);
   if(!hit.length)return {tot,done:false};
@@ -2177,22 +2179,33 @@ VIEWS.culo=()=>{
   return {html:header('Culo',subs4(k,D.culo.live))+'<main>'+body+'</main>'};
 };
 
-const BIMOD={'8':'Bola 8','9':'Bola 9','car':'Carambola'};
-const BICOMO={'8':[['negra','Metió la negra'],['negraMal','El otro metió la negra antes o en otra tronera'],['blanca','El otro metió la negra y la blanca']],'9':[['nueve','Metió la 9'],['falta','Falta del otro']]};
+const BICOMO=[['negra','Metió la negra'],['negraMal','El otro equipo metió la negra antes o en otra tronera'],['blanca','El otro equipo metió la negra y la blanca']];
 const rkW=r=>typeof r==='string'?r:r&&r.w;
+function biNorm(g){if(g.a&&g.b)return g;const [x,y]=g.order,k=id=>id===x?'a':'b';
+  return Object.assign({},g,{a:{ids:[x]},b:{ids:[y]},winner:g.winner?k(g.winner):null,racks:(g.racks||[]).map(r=>{const w=rkW(r),t=k(w);if(typeof r!=='object')return {w:t};const o=Object.assign({},r,{w:t});if(r.como)o.quien=r.como==='negra'?w:(w===x?y:x);return o;})});}
 function bola(p,s){s=s||32;const c=pHex(p),l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   return '<svg class="dic" width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="'+c+'"/><circle cx="20" cy="20" r="19" fill="url(#bbrillo)"/><circle cx="20" cy="20" r="9.6" fill="#fff"/><text x="20" y="20.8" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="12.5" fill="#1E1E1E">'+l+'</text><ellipse cx="13" cy="10.5" rx="5" ry="3" fill="#fff" opacity=".35" transform="rotate(-30 13 10.5)"/></svg>';}
 const bwho=(id,s)=>'<span class="who">'+bola(P(id),s||28)+'<span>'+esc(pName(id))+'</span></span>';
-function biStats(id){const x={g:0,w:0,r:0,rw:0,negra:0,falta:0,blanca:0,qd:0,qn:0,solo:0};
-  D.billar.games.forEach(g=>{if(!g.order.includes(id))return;x.g++;if(g.winner===id)x.w++;
-    (g.racks||[]).forEach(r=>{x.r++;const w=rkW(r);if(w!==id)return;x.rw++;if(typeof r!=='object')return;
-      if(r.como==='negra'||r.como==='nueve')x.negra++;else if(r.como==='negraMal'||r.como==='falta')x.falta++;else if(r.como==='blanca')x.blanca++;
-      if(r.q!=null){x.qn++;x.qd+=r.q;if(r.q===0)x.solo++;}});});
+const biNom=ids=>ids.map(pName).join(' y ');
+const biOtro=t=>t==='a'?'b':'a';
+function biStats(id){const x={g:0,w:0,r:0,rw:0,negra:0,falta:0,miNegraMal:0,miBlanca:0,qd:0,qn:0,solo:0};
+  D.billar.games.forEach(g0=>{const g=biNorm(g0),t=g.a.ids.includes(id)?'a':g.b.ids.includes(id)?'b':null;if(!t)return;x.g++;if(g.winner===t)x.w++;
+    g.racks.forEach(r=>{x.r++;const won=r.w===t;if(won)x.rw++;
+      if(r.como==='negra'&&r.quien===id)x.negra++;
+      if(won&&(r.como==='negraMal'||r.como==='blanca'))x.falta++;
+      if(r.quien===id&&r.como==='negraMal')x.miNegraMal++;if(r.quien===id&&r.como==='blanca')x.miBlanca++;
+      if(won&&r.q!=null){x.qn++;x.qd+=r.q;if(r.q===0)x.solo++;}});});
   return x;}
-const rkTxt=(g,r)=>{if(typeof r!=='object')return '';const o=g.order.find(x=>x!==r.w),c=(BICOMO[g.modo]||[]).find(q=>q[0]===r.como);
-  return (c?c[1]:'')+(r.q!=null?' · a '+esc(pName(o))+' '+(r.q===0?'le quedaba solo la negra':'le quedaban '+r.q):'');};
+const rkTxt=(g,r)=>{const c=BICOMO.find(q=>q[0]===r.como);if(!c)return '';const per=r.quien&&(g.a.ids.length>1||r.como!=='negra')?' ('+esc(pName(r.quien))+')':'';
+  const txt=r.como==='negra'?'Metió la negra':r.como==='negraMal'?'Negra mal metida':'Negra y blanca';
+  return txt+per+(r.q!=null?' · al otro '+(r.q===0?'le quedaba solo la negra':'le quedaban '+r.q):'');};
+function biRompe(g,i){const t=i%2===0?'a':'b',ids=g[t].ids,o=g[biOtro(t)].ids,j=Math.floor(i/2),ord=[];
+  for(let k=0;k<Math.max(ids.length,o.length);k++){ord.push(ids[(j+k)%ids.length]);ord.push(o[(j+k)%o.length]);}
+  return ord.slice(0,ids.length+o.length);}
+function biEquipos(){const s=UI.bi,n=s.size;s.a=(s.a||[]).filter(id=>s.ids.includes(id));s.b=(s.b||[]).filter(id=>s.ids.includes(id));
+  s.ids.forEach(id=>{if(!s.a.includes(id)&&!s.b.includes(id))(s.a.length<=s.b.length&&s.a.length<n?s.a:s.b).push(id);});}
 VIEWS.billar=()=>{
-  const k='billar',s=UI.bi,t=R.t||'jugar';let body;
+  const k='billar',s=UI.bi,t=R.t||'jugar';let body;s.size=s.size||1;
   if(t==='elo')body=eloSimpleH(k);
   else if(t==='stats'){
     const ps=D.players.filter(p=>D.billar.games.some(g=>g.order.includes(p.id)));
@@ -2203,27 +2216,30 @@ VIEWS.billar=()=>{
         '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['win','🏆 Victorias'],['az','A → Z'],['za','Z → A']].map(([q,l])=>'<button type="button" data-act="bi-sortp" data-v="'+q+'" aria-pressed="'+(ord===q)+'">'+l+'</button>').join('')+'</div>'+
         '<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{const x=st[p.id],op=!!s.openP[p.id];
           return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="bi-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'">'+bola(p,30)+'<b style="flex:1;text-align:left">'+esc(p.name)+'</b><span class="ayuda">🏆 '+x.w+'</span><span class="flecha">▾</span></button>'+
-            (op?'<div class="am-body"><dl class="pc">'+[['Enfrentamientos',x.g+' · '+x.w+' ganados'],['Partidas',x.r+' · '+x.rw+' ganadas ('+(x.r?Math.round(x.rw/x.r*100):0)+'%)'],['Metiendo la negra o la 9',x.negra],['Por falta del otro',x.falta],['Porque el otro metió la blanca',x.blanca],['Al otro le quedaba solo la negra',x.solo],['Bolas que le quedaban al otro (media)',x.qn?nf1.format(x.qd/x.qn):'—']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>':'')+'</article>';}).join('')+'</div></div>';}}
+            (op?'<div class="am-body"><dl class="pc">'+[['Enfrentamientos',x.g+' · '+x.w+' ganados'],['Partidas',x.r+' · '+x.rw+' ganadas ('+(x.r?Math.round(x.rw/x.r*100):0)+'%)'],['Ha metido la negra para ganar',x.negra],['Ganadas por falta del otro',x.falta],['Ha metido la negra antes o en otra tronera',x.miNegraMal],['Ha metido la negra y la blanca',x.miBlanca],['Al otro le quedaba solo la negra',x.solo],['Bolas que le quedaban al otro (media)',x.qn?nf1.format(x.qd/x.qn):'—']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>':'')+'</article>';}).join('')+'</div></div>';}}
   else if(t==='partidas'){const list=D.billar.games.slice().sort((a,b)=>b.createdAt-a.createdAt);
-    body=!list.length?vacioH('🗂️','Las partidas que guardes saldrán aquí.'):'<div class="card flush lista">'+list.map(g=>{const o=g.order.find(x=>x!==g.winner),wn=g.racks.filter(r=>rkW(r)===g.winner).length,op=!!s.open[g.id];
-      return '<article><button type="button" class="plegable" data-act="bi-open" data-id="'+esc(g.id)+'" aria-expanded="'+op+'"><div class="pl-top">'+bwho(g.winner,26)+'<span class="ayuda" style="margin-left:auto">'+wn+'–'+(g.racks.length-wn)+' a '+esc(pName(o))+' · '+(BIMOD[g.modo]||'')+'</span><span class="flecha">▾</span></div></button>'+
-        (op?'<div style="padding:0 16px 14px">'+(g.racks.some(r=>typeof r==='object')?'<ol class="bi-hist">'+g.racks.map(r=>'<li><b>'+esc(pName(rkW(r)))+'</b> <span class="ayuda">'+rkTxt(g,r)+'</span></li>').join('')+'</ol>':'')+'<button type="button" class="link rojo" data-act="g-del" data-k="billar" data-id="'+esc(g.id)+'">Borrar</button></div>':'')+'</article>';}).join('')+'</div>';}
-  else if(!D.billar.live){s.ids=s.ids.filter(P);
-    body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'bi-pick',id=>bola(P(id),30))+'</div></div>'+
-      '<div class="card"><h3>Partida</h3><p class="campo">Modalidad</p><div class="seg">'+Object.keys(BIMOD).map(q=>'<button type="button" data-act="bi-modo" data-v="'+q+'" aria-pressed="'+(s.modo===q)+'">'+BIMOD[q]+'</button>').join('')+'</div>'+
-      '<p class="campo">Al mejor de</p><div class="seg">'+[1,3,5,7,9].map(n=>'<button type="button" data-act="bi-bo" data-v="'+n+'" aria-pressed="'+(s.bo===n)+'">'+n+'</button>').join('')+'</div>'+
-      '<button class="btn full" style="margin-top:16px" data-act="bi-go"'+(s.ids.length===2?'':' disabled')+'>'+(s.ids.length===2?'Empezar':'Elige a los dos jugadores')+'</button></div>';}
-  else{const g=D.billar.live,need=Math.ceil(g.bo/2),sc={};g.order.forEach(id=>sc[id]=g.racks.filter(r=>rkW(r)===id).length);const w=g.order.find(id=>sc[id]>=need),d=s.draft;
-    body='<div class="bi-marc">'+g.order.map(id=>'<div class="bi-p'+(w===id?' w':'')+'">'+bola(P(id),44)+'<b>'+esc(pName(id))+'</b><span class="bi-n">'+sc[id]+'</span></div>').join('<span class="muted">–</span>')+'</div>'+
-      '<p class="ayuda" style="text-align:center">'+BIMOD[g.modo]+' · al mejor de '+g.bo+'</p>';
-    if(w)body+='<div class="ganador"><div class="who">'+bola(P(w),44)+'<h2>¡Gana '+esc(pName(w))+'!</h2></div><div class="fila" style="margin-top:12px"><button class="btn dark" data-act="bi-save">Guardar partida</button><button class="btn sm" data-act="bi-undo">Deshacer</button></div></div>';
-    else if(d&&d.w){const o=g.order.find(x=>x!==d.w),cm=BICOMO[g.modo]||[];
-      body+='<div class="card"><h3>Gana '+esc(pName(d.w))+'</h3>'+
-        (cm.length?'<p class="campo">¿Cómo?</p><div class="bi-opts">'+cm.map(([q,l])=>'<button type="button" class="op" data-act="bi-como" data-v="'+q+'" aria-pressed="'+(d.como===q)+'">'+l+'</button>').join('')+'</div>':'')+
-        (g.modo==='8'?'<p class="campo">¿Cuántas bolas le quedaban a '+esc(pName(o))+'?</p><div class="bi-q">'+[0,1,2,3,4,5,6,7].map(n=>'<button type="button" class="op" data-act="bi-q" data-v="'+n+'" aria-pressed="'+(d.q===n)+'">'+(n?n:'Solo la negra')+'</button>').join('')+'</div>':'')+
-        '<div class="fila" style="margin-top:14px"><button class="btn" data-act="bi-ok"'+((!cm.length||d.como)&&(g.modo!=='8'||d.q!=null)?'':' disabled')+'>Apuntar</button><button type="button" class="btn sm" data-act="bi-cancel">Cancelar</button></div></div>';}
-    else body+='<div class="card"><h3>¿Quién gana esta partida?</h3><div style="display:grid;gap:10px;margin-top:12px">'+g.order.map(id=>'<button class="btn" data-act="bi-rack" data-pid="'+esc(id)+'">'+esc(pName(id))+'</button>').join('')+'</div>'+(g.racks.length?'<button class="btn sm" style="margin-top:10px" data-act="bi-undo">Deshacer</button>':'')+'</div>';
-    if(g.racks.length)body+='<div class="card"><h3>Partidas</h3><ol class="bi-hist">'+g.racks.map(r=>'<li><b>'+esc(pName(rkW(r)))+'</b> <span class="ayuda">'+rkTxt(g,r)+'</span></li>').join('')+'</ol></div>';
+    body=!list.length?vacioH('🗂️','Las partidas que guardes saldrán aquí.'):'<div class="card flush lista">'+list.map(g0=>{const g=biNorm(g0),w=g.winner||'a',wi=g[w].ids,wn=g.racks.filter(r=>r.w===w).length,op=!!s.open[g.id];
+      return '<article><button type="button" class="plegable" data-act="bi-open" data-id="'+esc(g.id)+'" aria-expanded="'+op+'"><div class="pl-top"><span class="who">'+wi.map(id=>bola(P(id),24)).join('')+'<b>'+esc(biNom(wi))+'</b></span><span class="ayuda" style="margin-left:auto">'+wn+'–'+(g.racks.length-wn)+' a '+esc(biNom(g[biOtro(w)].ids))+'</span><span class="flecha">▾</span></div></button>'+
+        (op?'<div style="padding:0 16px 14px">'+(g.racks.some(r=>r.como)?'<ol class="bi-hist">'+g.racks.map(r=>'<li><b>'+esc(biNom(g[r.w].ids))+'</b> <span class="ayuda">'+rkTxt(g,r)+'</span></li>').join('')+'</ol>':'')+'<button type="button" class="link rojo" data-act="g-del" data-k="billar" data-id="'+esc(g.id)+'">Borrar</button></div>':'')+'</article>';}).join('')+'</div>';}
+  else if(!D.billar.live){s.ids=s.ids.filter(P);biEquipos();const n=s.size,ok=s.a.length===n&&s.b.length===n,bos=[1,3,5],otro=!bos.includes(s.bo);
+    body='<div class="card"><h3>Partida</h3><p class="campo">Jugadores</p><div class="seg">'+[[1,'Uno contra uno'],[2,'Parejas'],[3,'Tríos']].map(([q,l])=>'<button type="button" data-act="bi-size" data-v="'+q+'" aria-pressed="'+(n===q)+'">'+l+'</button>').join('')+'</div>'+
+      '<p class="campo">Al mejor de</p><div class="seg">'+bos.map(q=>'<button type="button" data-act="bi-bo" data-v="'+q+'" aria-pressed="'+(s.bo===q)+'">'+q+'</button>').join('')+'<button type="button" data-act="bi-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+s.bo:'Otro')+'</button></div></div>'+
+      '<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(s.ids,'bi-pick',id=>bola(P(id),30))+'</div>'+
+      (n>1&&s.ids.length?'<div class="parejas" style="margin-top:12px">'+['a','b'].map(q=>'<div class="pareja '+q+'"><span class="lab">'+(q==='a'?'Equipo azul':'Equipo rojo')+'</span>'+s[q].map(id=>'<button type="button" class="op pj" data-act="bi-swap" data-pid="'+esc(id)+'">'+bola(P(id),26)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><div class="fila" style="margin-top:8px"><button type="button" class="btn sm" data-act="bi-mix">🔀 Al azar</button></div>':'')+
+      '<button class="btn full" style="margin-top:16px" data-act="bi-go"'+(ok?'':' disabled')+'>'+(ok?'Empezar':n===1?'Elige a los dos jugadores':'Elige '+(2*n)+' jugadores, '+n+' por equipo')+'</button></div>';}
+  else{const g=D.billar.live,need=Math.ceil(g.bo/2),sc={a:0,b:0};g.racks.forEach(r=>sc[r.w]++);const w=['a','b'].find(q=>sc[q]>=need),d=s.draft,eq=g.a.ids.length>1;
+    body='<div class="bi-marc">'+['a','b'].map(q=>'<div class="bi-p'+(w===q?' w':'')+'"><span class="bi-bolas">'+g[q].ids.map(id=>bola(P(id),eq?34:44)).join('')+'</span><b>'+esc(biNom(g[q].ids))+'</b><span class="bi-n">'+sc[q]+'</span></div>').join('<span class="muted">–</span>')+'</div>'+
+      '<p class="ayuda" style="text-align:center">Al mejor de '+g.bo+'</p>';
+    if(w)body+='<div class="ganador"><h2>¡Gana'+(eq?'n ':' ')+esc(biNom(g[w].ids))+'!</h2><div class="fila" style="margin-top:12px"><button class="btn dark" data-act="bi-save">Guardar partida</button><button class="btn sm" data-act="bi-undo">Deshacer</button></div></div>';
+    else{const ord=biRompe(g,g.racks.length);
+      body+='<div class="card bi-turno"><span class="lab">Partida '+(g.racks.length+1)+' · rompe</span><div class="who" style="margin-top:6px">'+bola(P(ord[0]),34)+'<b>'+esc(pName(ord[0]))+'</b></div>'+(eq?'<p class="ayuda" style="margin-top:6px">Turnos: '+ord.map(pName).map(esc).join(' → ')+'</p>':'')+'</div>';
+      if(d&&d.w){const o=biOtro(d.w),need2=(d.como==='negra'?g[d.w].ids:d.como?g[o].ids:[]);
+        body+='<div class="card"><h3>Gana'+(eq?'n ':' ')+esc(biNom(g[d.w].ids))+'</h3><p class="campo">¿Cómo?</p><div class="bi-opts">'+BICOMO.map(([q,l])=>'<button type="button" class="op" data-act="bi-como" data-v="'+q+'" aria-pressed="'+(d.como===q)+'">'+(eq?l:l.replace('El otro equipo','El otro'))+'</button>').join('')+'</div>'+
+          (eq&&d.como?'<p class="campo">¿Quién '+(d.como==='negra'?'metió la negra':'la metió')+'?</p><div class="fila">'+need2.map(id=>'<button type="button" class="op pj" data-act="bi-quien" data-pid="'+esc(id)+'" aria-pressed="'+(d.quien===id)+'">'+bola(P(id),26)+esc(pName(id))+'</button>').join('')+'</div>':'')+
+          '<p class="campo">¿Cuántas bolas le quedaban a '+esc(biNom(g[o].ids))+'?</p><div class="bi-q">'+[0,1,2,3,4,5,6,7].map(n2=>'<button type="button" class="op" data-act="bi-q" data-v="'+n2+'" aria-pressed="'+(d.q===n2)+'">'+(n2?n2:'Solo la negra')+'</button>').join('')+'</div>'+
+          '<div class="fila" style="margin-top:14px"><button class="btn" data-act="bi-ok"'+(d.como&&d.q!=null&&(!eq||d.quien)?'':' disabled')+'>Apuntar</button><button type="button" class="btn sm" data-act="bi-cancel">Cancelar</button></div></div>';}
+      else body+='<div class="card"><h3>¿Quién gana esta partida?</h3><div style="display:grid;gap:10px;margin-top:12px">'+['a','b'].map(q=>'<button class="btn" data-act="bi-rack" data-v="'+q+'">'+esc(biNom(g[q].ids))+'</button>').join('')+'</div>'+(g.racks.length?'<button class="btn sm" style="margin-top:10px" data-act="bi-undo">Deshacer</button>':'')+'</div>';}
+    if(g.racks.length)body+='<div class="card"><h3>Partidas</h3><ol class="bi-hist">'+g.racks.map(r=>'<li><b>'+esc(biNom(g[r.w].ids))+'</b> <span class="ayuda">'+rkTxt(g,r)+'</span></li>').join('')+'</ol></div>';
     body+='<div><button type="button" class="link rojo" data-act="g-quit" data-k="billar">Abandonar</button></div>';}
   return {html:header('Billar',subs4(k,D.billar.live))+'<main>'+body+'</main>'};
 };
@@ -2235,7 +2251,7 @@ app.addEventListener('click',e=>{
   if(op==='openp'){u.openP[pid]=!u.openP[pid];render();return;}
   if(op==='sortp'){u.sortP=v;render();return;}
   if(pre==='ch')return;
-  if(op==='pick'){if(pre==='bi'&&!u.ids.includes(pid)&&u.ids.length>=2){toast('Se juega de dos.',true);return;}togglePick(u.ids,pid);render();return;}
+  if(op==='pick'){if(pre==='bi'&&!u.ids.includes(pid)&&u.ids.length>=2*u.size){toast(u.size===1?'Se juega de dos.':'Ya hay '+2*u.size+' jugadores.',true);return;}togglePick(u.ids,pid);render();return;}
   if(pre==='es'||pre==='pe'){
     switch(op){
       case 'target':u.target=+v;render();break;
@@ -2258,16 +2274,20 @@ app.addEventListener('click',e=>{
     }
   }else if(pre==='bi'){
     switch(op){
-      case 'modo':u.modo=v;render();break;
+      case 'size':u.size=+v;u.a=[];u.b=[];u.ids=u.ids.slice(0,2*u.size);render();break;
       case 'bo':u.bo=+v;render();break;
-      case 'go':if(u.ids.length!==2)break;newLive(k,{order:u.ids.slice(),modo:u.modo,bo:u.bo,racks:[]});break;
-      case 'rack':{const g=D.billar.live;if(g.modo==='car'){g.racks.push({w:pid});save();}else u.draft={w:pid,como:null,q:null};render();break;}
-      case 'como':u.draft.como=v;render();break;
+      case 'otro':{const r=prompt('¿Al mejor de cuántas partidas?',String(u.bo>5?u.bo:7));const n=parseInt(r,10);if(n>0&&n<100){u.bo=n;render();}else if(r!=null)toast('Escribe un número.',true);break;}
+      case 'swap':{const i=u.a.indexOf(pid);if(i>=0){u.a.splice(i,1);u.b.push(pid);}else{u.b.splice(u.b.indexOf(pid),1);u.a.push(pid);}render();break;}
+      case 'mix':{const x=shuffle(u.ids.slice());u.a=x.filter((_,i)=>i%2===0);u.b=x.filter((_,i)=>i%2===1);render();break;}
+      case 'go':{biEquipos();const n=u.size;if(u.a.length!==n||u.b.length!==n)break;newLive(k,{order:u.a.concat(u.b),a:{ids:u.a.slice()},b:{ids:u.b.slice()},modo:'8',bo:u.bo,racks:[]});break;}
+      case 'rack':u.draft={w:v,como:null,quien:null,q:null};render();break;
+      case 'como':{const g=D.billar.live,d=u.draft;d.como=v;d.quien=null;if(g.a.ids.length===1)d.quien=v==='negra'?g[d.w].ids[0]:g[biOtro(d.w)].ids[0];render();break;}
+      case 'quien':u.draft.quien=pid;render();break;
       case 'q':u.draft.q=+v;render();break;
       case 'cancel':u.draft=null;render();break;
-      case 'ok':{const g=D.billar.live,d=u.draft;g.racks.push(Object.assign({w:d.w,como:d.como},g.modo==='8'?{q:d.q}:{}));u.draft=null;save();render();break;}
+      case 'ok':{const g=D.billar.live,d=u.draft;g.racks.push({w:d.w,como:d.como,quien:d.quien,q:d.q});u.draft=null;save();render();break;}
       case 'undo':u.draft=null;D.billar.live.racks.pop();save();render();break;
-      case 'save':{const g=D.billar.live,need=Math.ceil(g.bo/2),w=g.order.find(x=>g.racks.filter(y=>rkW(y)===x).length>=need);finishGame(k,{winner:w});u.ids=[];break;}
+      case 'save':{const g=D.billar.live,need=Math.ceil(g.bo/2),w=['a','b'].find(q=>g.racks.filter(r=>r.w===q).length>=need);finishGame(k,{winner:w});u.ids=[];u.a=[];u.b=[];break;}
     }
   }
 });
