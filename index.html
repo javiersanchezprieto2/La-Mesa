@@ -178,6 +178,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .bi-opts{display:grid;gap:8px}.bi-opts .op{justify-content:flex-start;text-align:left;min-height:48px}.bi-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bi-q .op:first-child{grid-column:1/-1}.bi-q .op{justify-content:center}
 .esic{display:block;flex:none}.esic2{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:8px;background:#F3E2B0}.es-ics{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.es-ics>span{display:inline-flex;align-items:center;gap:1px;font-size:13px}.es-cic{display:flex;margin-top:16px}
 .pe-fin{display:grid;gap:2px;margin-top:6px}.pe-fin .rank{width:18px;font-weight:900;color:var(--soft)}
+.radar{display:block;width:100%;max-width:340px;margin:0 auto}.st-elo{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:4px 0 2px}.st-elo .lab{font-weight:800;color:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.06em}.st-elo b{font-size:34px;font-weight:900}.st-elos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
 .qbar{margin-top:6px;display:flex;justify-content:center}.qtag{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:#F3E2B0;color:#6B4E00;border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:center;margin:0 4px}
 .qnota{margin:4px 0 10px}.qnota p{margin:6px 0 0;font-size:15px;white-space:pre-wrap}.q-lista{max-height:42vh;overflow-y:auto}.q-p.w{background:var(--felt);color:var(--paper);border-color:var(--felt)}.q-p.l[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--ink)}
 #modal textarea{width:100%;box-sizing:border-box;border-radius:14px;border:2px solid var(--line);padding:10px;font:inherit;font-size:16px;background:var(--paper)}
@@ -440,7 +441,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='41';
+const APPV='42';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -805,18 +806,37 @@ function statsDe(id){
   [['billar','Billar'],['ajedrez','Ajedrez'],['tabu','Tabú'],['raya','4 en raya'],['chinchon','Chinchón'],['escoba','Escoba'],['pepino','Pepino'],['culo','Culo']].forEach(([k,nm])=>{const x=simpleStats(k,id);if(x.g)r.push({k,n:nm,g:x.g,w:x.w,x:x.d?plural(x.d,'empate','empates'):''});});
   r.forEach(o=>o.p=pct(o.w,o.g));return r;
 }
+function eloTodos(){const o={};
+  QK.forEach(k=>{try{o[k]=['ajedrez','tabu','raya','billar'].includes(k)?eloSimple(k):eloRun(eloGames(k));}catch(e){}});
+  try{const all=sorted(),ps=pkPlayers();if(all.length){const c=PK().config,e=computeElo(ps,all,c.base,c.ref),R={},n={};ps.forEach(p=>{if(e.played[p.id]){R[p.id]=e.rating[p.id];n[p.id]=e.played[p.id];}});o.poker={R,n};}}catch(e){}
+  return o;}
+const ENOM={poker:'Póker',dardos:'Dardos',catan:'Catan',mus:'Mus',marcador:'Marcador',chinchon:'Chinchón',ajedrez:'Ajedrez',tabu:'Tabú',raya:'4 en raya',escoba:'Escoba',pepino:'Pepino',culo:'Culo',billar:'Billar'};
+function eloDe(E,id){const r=[];Object.keys(E).forEach(k=>{const e=E[k];if(e&&e.n&&e.n[id]&&e.R[id]!=null)r.push({k,v:e.R[id],n:e.n[id]});});
+  const tn=r.reduce((a,x)=>a+x.n,0);return {r,gen:tn?r.reduce((a,x)=>a+x.v*x.n,0)/tn:null};}
+function radarH(r,lo,hi){const N=r.length,S=300,c=S/2,Rr=98,ang=i=>-Math.PI/2+i*2*Math.PI/N,pt=(i,f)=>[c+Math.cos(ang(i))*Rr*f,c+Math.sin(ang(i))*Rr*f];
+  const f=v=>Math.max(.06,Math.min(1,(v-lo)/(hi-lo))),poly=fn=>r.map((x,i)=>pt(i,fn(x)).map(z=>z.toFixed(1)).join(',')).join(' ');
+  let h='<svg class="radar" viewBox="0 0 '+S+' '+S+'" role="img" aria-label="ELO por juego">';
+  [.25,.5,.75,1].forEach(q=>h+='<polygon points="'+poly(()=>q)+'" fill="none" stroke="var(--line)" stroke-width="1"/>');
+  r.forEach((x,i)=>{const [a,b]=pt(i,1);h+='<line x1="'+c+'" y1="'+c+'" x2="'+a.toFixed(1)+'" y2="'+b.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/>';});
+  h+='<polygon points="'+poly(()=>f(1000))+'" fill="none" stroke="var(--soft)" stroke-width="1" stroke-dasharray="3 3"/>';
+  h+='<polygon points="'+poly(x=>f(x.v))+'" fill="var(--felt)" fill-opacity=".18" stroke="var(--felt)" stroke-width="2" stroke-linejoin="round"/>';
+  r.forEach((x,i)=>{const [a,b]=pt(i,f(x.v));h+='<circle cx="'+a.toFixed(1)+'" cy="'+b.toFixed(1)+'" r="4.5" fill="var(--felt)" stroke="var(--card)" stroke-width="2"><title>'+ENOM[x.k]+': '+Math.round(x.v)+'</title></circle>';
+    const [lx,ly]=pt(i,1.24),L=LOGOS[x.k]?LOGOS[x.k]().replace(/<svg width="[\d.]+" height="[\d.]+"/,'<svg x="'+(lx-11).toFixed(1)+'" y="'+(ly-19).toFixed(1)+'" width="22" height="22"'):'';
+    h+=L+'<text x="'+lx.toFixed(1)+'" y="'+(ly+14).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">'+Math.round(x.v)+'</text>';});
+  return h+'</svg>';}
 VIEWS.stats=()=>{
-  UI.st=UI.st||{open:{},sort:'g'};
+  UI.st=UI.st||{open:{},sort:'g'};const E=eloTodos();
   const ps=D.players.map(p=>({p,r:statsDe(p.id)})).filter(o=>o.r.length);
   if(!ps.length)return {html:header('Estadísticas')+'<main>'+vacioH('📊','Aquí verás a cada jugador en cada juego cuando guardes partidas.')+'</main>'};
-  ps.forEach(o=>{o.g=o.r.reduce((a,x)=>a+x.g,0);o.w=o.r.reduce((a,x)=>a+x.w,0);});
+  ps.forEach(o=>{o.g=o.r.reduce((a,x)=>a+x.g,0);o.w=o.r.reduce((a,x)=>a+x.w,0);o.e=eloDe(E,o.p.id);});
+  const vs=ps.flatMap(o=>o.e.r.map(x=>x.v)),lo=Math.min(800,...vs.map(v=>v-40)),hi=Math.max(1200,...vs.map(v=>v+40));
   const cmp=(a,b)=>a.p.name.localeCompare(b.p.name,'es',{sensitivity:'base'}),so=UI.st.sort;
-  ps.sort(so==='az'?cmp:so==='za'?(a,b)=>cmp(b,a):so==='w'?(a,b)=>b.w-a.w||b.g-a.g:(a,b)=>b.g-a.g||b.w-a.w);
+  ps.sort(so==='az'?cmp:so==='za'?(a,b)=>cmp(b,a):so==='w'?(a,b)=>b.w-a.w||b.g-a.g:so==='elo'?(a,b)=>(b.e.gen||0)-(a.e.gen||0):(a,b)=>b.g-a.g||b.w-a.w);
   const body='<div data-buscable="st">'+buscaH('st','Buscar jugador…')+
-    '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['g','Partidas'],['w','🏆 Victorias'],['az','A → Z'],['za','Z → A']].map(([k,t])=>'<button type="button" data-act="st-sort" data-v="'+k+'" aria-pressed="'+(so===k)+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['g','Partidas'],['w','🏆'],['elo','ELO'],['az','A → Z'],['za','Z → A']].map(([k,t])=>'<button type="button" data-act="st-sort" data-v="'+k+'" aria-pressed="'+(so===k)+'">'+t+'</button>').join('')+'</div>'+
     '<div class="card flush lista" style="margin-top:12px">'+ps.map(o=>{const op=!!UI.st.open[o.p.id];
-      return '<article data-n="'+esc(norm(o.p.name))+'"><button type="button" class="plegable item" data-act="st-open" data-pid="'+esc(o.p.id)+'" aria-expanded="'+op+'"><b style="flex:1;text-align:left">'+esc(o.p.name)+'</b><span class="mini-ls">'+o.r.map(x=>'<span class="mini">'+LOGOS[x.k]()+'</span>').join('')+'</span><span class="ayuda">'+o.g+' · 🏆'+o.w+'</span><span class="flecha">▾</span></button>'+
-        (op?'<div class="am-body"><table class="tabla st-t"><thead><tr><th></th><th>Part.</th><th>Vict.</th><th>%</th></tr></thead><tbody>'+o.r.map(x=>'<tr><td><span class="mini">'+LOGOS[x.k]()+'</span> <b>'+x.n+'</b>'+(x.x?'<br><small class="ayuda">'+esc(x.x)+'</small>':'')+'</td><td>'+x.g+'</td><td>'+x.w+'</td><td>'+x.p+'</td></tr>').join('')+
+      return '<article data-n="'+esc(norm(o.p.name))+'"><button type="button" class="plegable item" data-act="st-open" data-pid="'+esc(o.p.id)+'" aria-expanded="'+op+'"><b style="flex:1;text-align:left">'+esc(o.p.name)+'</b><span class="mini-ls">'+o.r.map(x=>'<span class="mini">'+LOGOS[x.k]()+'</span>').join('')+'</span><span class="ayuda">'+o.g+' · 🏆'+o.w+(o.e.gen!=null?' · ELO '+Math.round(o.e.gen):'')+'</span><span class="flecha">▾</span></button>'+
+        (op?'<div class="am-body">'+(o.e.gen!=null?'<div class="st-elo"><span class="lab">ELO general</span><b>'+Math.round(o.e.gen)+'</b></div>'+(o.e.r.length>=3?radarH(o.e.r,lo,hi):'')+'<div class="st-elos">'+o.e.r.map(x=>'<span class="res"><span class="mini">'+LOGOS[x.k]()+'</span>'+ENOM[x.k]+' <b>'+Math.round(x.v)+'</b></span>').join('')+'</div>':'')+'<table class="tabla st-t"><thead><tr><th></th><th>Part.</th><th>Vict.</th><th>%</th></tr></thead><tbody>'+o.r.map(x=>'<tr><td><span class="mini">'+LOGOS[x.k]()+'</span> <b>'+x.n+'</b>'+(x.x?'<br><small class="ayuda">'+esc(x.x)+'</small>':'')+'</td><td>'+x.g+'</td><td>'+x.w+'</td><td>'+x.p+'</td></tr>').join('')+
           '<tr class="tot"><td><b>Total</b></td><td>'+o.g+'</td><td>'+o.w+'</td><td>'+(o.g?Math.round(o.w/o.g*100)+'%':'—')+'</td></tr></tbody></table></div>':'')+'</article>';}).join('')+'</div></div>';
   return {html:header('Estadísticas')+'<main>'+body+'</main>'};
 };
