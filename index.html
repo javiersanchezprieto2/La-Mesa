@@ -447,7 +447,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='53';
+const APPV='54';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -755,7 +755,7 @@ function sgView(k){const c=SG[k],pre=c.pre,u=UI[pre],t=R.t||'jugar';let body;
         (g.elim.length?'<div class="card"><h3>Eliminados</h3><ol class="bi-hist">'+g.elim.map(id=>'<li>'+esc(pName(id))+'</li>').join('')+'</ol></div>':'');}
     else if(c.tipo==='dos'){body='<div class="card"><h3>¿Cómo ha acabado?</h3><div style="display:grid;gap:10px;margin-top:12px"><button class="btn" data-act="'+pre+'-res" data-v="a">Ganan blancas · '+esc(pName(g.a.ids[0]))+'</button><button class="btn" data-act="'+pre+'-res" data-v="d">Tablas</button><button class="btn" data-act="'+pre+'-res" data-v="b">Ganan negras · '+esc(pName(g.b.ids[0]))+'</button></div></div>';}
     else if(c.como){const d=u.draft||{};
-      body='<div class="card"><h3>¿Quién gana?</h3><div style="display:grid;gap:10px;margin-top:12px">'+['a','b'].map(q=>'<button class="btn'+(d.w===q?' dark':'')+'" data-act="'+pre+'-w" data-v="'+q+'">'+esc(sgNom(g[q].ids))+'</button>'+(g.jefe?'<p class="ayuda" style="margin:-4px 0 0;text-align:center">Jefe de espías: '+esc(pName(g.jefe[q]))+'</p>':'')).join('')+'</div>'+
+      body='<div class="card"><div class="fila" style="justify-content:space-between;align-items:center"><h3>¿Quién gana?</h3><button type="button" class="btn sm reloj-b" data-act="cs-reloj" aria-label="Temporizador">'+ICRELOJ+'</button></div><div style="display:grid;gap:10px;margin-top:12px">'+['a','b'].map(q=>'<button class="btn'+(d.w===q?' dark':'')+'" data-act="'+pre+'-w" data-v="'+q+'">'+esc(sgNom(g[q].ids))+'</button>'+(g.jefe?'<p class="ayuda" style="margin:-4px 0 0;text-align:center">Jefe de espías: '+esc(pName(g.jefe[q]))+'</p>':'')).join('')+'</div>'+
         (d.w?'<p class="campo">¿Cómo?</p><div class="bi-opts">'+c.como.map(([q,l])=>'<button type="button" class="op" data-act="'+pre+'-como" data-v="'+q+'" aria-pressed="'+(d.como===q)+'">'+l+'</button>').join('')+'</div><button class="btn dark full" style="margin-top:14px" data-act="'+pre+'-save"'+(d.como?'':' disabled')+'>Guardar partida</button>':'')+'</div>';}
     else{const sc=g.score,w=['a','b'].find(q=>sc[q]>=g.meta);
       body='<div class="bi-marc">'+['a','b'].map(q=>'<div class="bi-p'+(w===q?' w':'')+'"><span class="bi-bolas">'+g[q].ids.map(id=>chip(P(id),30)).join('')+'</span><b>'+esc(sgNom(g[q].ids))+'</b><span class="bi-n">'+sc[q]+'</span>'+(w?'':'<button class="btn" style="margin-top:8px;width:100%" data-act="'+pre+'-mas" data-v="'+q+'">+1</button><button class="btn sm" style="margin-top:6px" data-act="'+pre+'-menos" data-v="'+q+'"'+(sc[q]?'':' disabled')+'>−1</button>')+'</div>').join('<span class="muted">–</span>')+'</div>'+
