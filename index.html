@@ -444,7 +444,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='47';
+const APPV='48';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -729,8 +729,8 @@ function sgView(k){const c=SG[k],pre=c.pre,u=UI[pre],t=R.t||'jugar';let body;
 SGK.forEach(k=>VIEWS[k]=()=>sgView(k));
 function fuPosModal(op){closeModal();const g=D.futbolin.live,r={a:false,b:false};
   const m=document.createElement('div');m.id='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');document.body.appendChild(m);
-  const draw=()=>{m.innerHTML='<div class="m-box"><h3>Posiciones</h3>'+['a','b'].map(q=>{const x=g.pos[q];return '<div class="fu-pos '+q+'" style="margin-top:12px">'+(r[q]?'<span class="fu-pp">'+g[q].ids.map(id=>futbolista(P(id),26,q)+esc(pName(id))).join(' · ')+'</span>':'<span class="fu-pp"><small>DEF</small>'+futbolista(P(x.def),26,q)+esc(pName(x.def))+'</span><span class="fu-pp"><small>ATQ</small>'+futbolista(P(x.atq),26,q)+esc(pName(x.atq))+'</span>')+
-      '<span style="margin-left:auto;display:inline-flex;gap:6px">'+(r[q]?'':'<button type="button" class="btn sm" data-fu="sw'+q+'" aria-label="Cambiar posiciones">⇄</button>')+'<button type="button" class="btn sm" data-fu="'+q+'" aria-pressed="'+r[q]+'">'+(r[q]?'Van cambiando':'Fijos')+'</button></span></div>';}).join('')+
+  const draw=()=>{m.innerHTML='<div class="m-box"><h3>Posiciones</h3>'+['a','b'].map(q=>{const x=g.pos[q];return '<div class="fu-pos '+q+'" style="margin-top:12px">'+(r[q]?'<span class="fu-pp"><small>ALT</small>'+g[q].ids.map(id=>futbolista(P(id),26,q)+esc(pName(id))).join(' · ')+'</span>':'<span class="fu-pp"><small>DEF</small>'+futbolista(P(x.def),26,q)+esc(pName(x.def))+'</span><span class="fu-pp"><small>ATQ</small>'+futbolista(P(x.atq),26,q)+esc(pName(x.atq))+'</span>')+
+      '<span style="margin-left:auto;display:inline-flex;gap:6px">'+(r[q]?'':'<button type="button" class="btn sm" data-fu="sw'+q+'" aria-label="Cambiar posiciones">⇄</button>')+'<button type="button" class="btn sm" data-fu="'+q+'" ">'+(r[q]?'Fijos':'Alternando')+'</button></span></div>';}).join('')+
     '<div class="fila" style="margin-top:16px"><button type="button" class="btn dark" data-fu="ok">Guardar partida</button><button type="button" class="btn sm" data-fu="no">Cancelar</button></div></div>';};
   draw();m.addEventListener('click',e=>{const b=e.target.closest('[data-fu]');if(!b){if(e.target===m)closeModal();return;}const v=b.dataset.fu;
     if(v==='no')return closeModal();if(v.startsWith('sw')){const x=g.pos[v[2]];[x.def,x.atq]=[x.atq,x.def];draw();return;}if(v==='ok'){['a','b'].forEach(q=>{if(r[q])g.pos[q]='rota';});closeModal();sgClick({dataset:{act:'fu-'+op,ok:'1'}},'fu-'+op);return;}r[v]=!r[v];draw();});}
