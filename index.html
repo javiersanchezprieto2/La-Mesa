@@ -181,6 +181,7 @@ span.atajo{padding:0}span.atajo button{padding:0 6px 0 12px;min-height:34px;font
 .radar{display:block;width:100%;max-width:340px;margin:0 auto}.st-elo{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:4px 0 2px}.st-elo .lab{font-weight:800;color:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.06em}.st-elo b{font-size:34px;font-weight:900}.st-elos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
 .grupo{font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:18px 4px 8px}.grupo:first-of-type{margin-top:4px}.pz{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #1E1E1E;vertical-align:middle;margin-right:6px}.pz.w{background:#FFF7E6}.pz.b{background:#1E1E1E}
 .fu-pos{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;margin-top:8px;background:var(--paper);border-left:5px solid #2F63C8}.fu-pos.b{border-left-color:#D63A2F}.fu-pp{display:inline-flex;align-items:center;gap:4px;font-weight:800}.fu-pp small{font-size:11px;color:var(--soft);font-weight:900}
+.reloj-b{padding:6px 10px;min-height:0;opacity:.75}
 .ge-step{display:flex;align-items:center;gap:10px;margin-top:8px}.ge-l{flex:1;font-weight:800}.ge-n{min-width:28px;text-align:center;font-size:20px}
 .qbar{margin-top:6px;display:flex;justify-content:center}.qtag{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:#F3E2B0;color:#6B4E00;border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:center;margin:0 4px}
 .qnota{margin:4px 0 10px}.qnota p{margin:6px 0 0;font-size:15px;white-space:pre-wrap}.q-lista{max-height:42vh;overflow-y:auto}.q-p.w{background:var(--felt);color:var(--paper);border-color:var(--felt)}.q-p.l[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--ink)}
@@ -446,7 +447,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='52';
+const APPV='53';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -735,14 +736,14 @@ function sgView(k){const c=SG[k],pre=c.pre,u=UI[pre],t=R.t||'jugar';let body;
   if(t==='elo')body=c.tipo==='elim'?eloH(k):eloSimpleH(k);
   else if(t==='stats')body=jugadoresSimple(k,pre,k==='futbolin'?fuPosStats:k==='codigo'?csJefeStats:k==='gestos'?geRolStats:null);
   else if(t==='partidas')body=partidasSimple(k,pre,g=>sgLinea(k,g),g=>{if(c.tipo==='elim'&&g.elim&&g.elim.length)return '<p class="ayuda">Orden en que cayeron: '+g.elim.map(pName).map(esc).join(' → ')+'</p>';if(g.partidos&&g.partidos.length)return (g.pos?'<p class="ayuda">'+['a','b'].map(q=>{const x=g.pos[q];return x==='rota'?'Alternando: '+esc(sgNom(g[q].ids)):'DEF '+esc(pName(x.def))+' · ATQ '+esc(pName(x.atq));}).join('<br>')+'</p>':'')+'<p class="ayuda">A '+g.meta+' goles'+(g.modo==='dif'?' · por 2 de diferencia':' · gol de oro')+'</p><ol class="bi-hist">'+g.partidos.map(x=>'<li><b>'+esc(sgNom(g[x.w].ids))+'</b> <span class="ayuda">'+x[x.w]+'–'+x[x.w==='a'?'b':'a']+'</span></li>').join('')+'</ol>';if(g.rounds&&g.rounds.length)return (g.w?'<p class="ayuda">Puntos por carta · '+GEDIF.map(([q,l])=>l+' '+g.w[q]).join(' · ')+'</p>':'')+'<ol class="bi-hist">'+g.rounds.map(r=>'<li><b>'+esc(pName(r.act))+'</b> actúa, adivina'+(g[r.t].ids.length>2?'n ':' ')+esc(sgNom(g[r.t].ids.filter(x=>x!==r.act)))+' <span class="ayuda">'+geDet(r)+' · '+plural(gePts(g,r),'pt','pts')+'</span></li>').join('')+'</ol>';if(c.como&&g.como)return '<p class="ayuda">'+esc((c.como.find(x=>x[0]===g.como)||[0,''])[1])+(g.jefe?'<br>Jefes de espías: '+['a','b'].map(q=>esc(pName(g.jefe[q]))).join(' y '):'')+'</p>';return '';});
-  else if(!D[k].live){u.ids=u.ids.filter(P);if(sgTeam(k)&&c.tipo==='eq')sgReparte(u);const ok=sgOk(k,u),otro=c.meta&&!c.meta.includes(u.meta);
+  else if(!D[k].live){u.ids=u.ids.filter(P);if(sgTeam(k)&&c.tipo==='eq')sgReparte(u);const ok=sgOk(k,u),otro=c.meta&&u.meta>0&&!c.meta.includes(u.meta);
     body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(u.ids,pre+'-pick')+'</div>'+
       (c.tipo==='eq'&&u.ids.length?'<div class="parejas" style="margin-top:12px">'+['a','b'].map(q=>'<div class="pareja '+q+'"><span class="lab">'+(q==='a'?'Equipo azul':'Equipo rojo')+'</span>'+u[q].map(id=>'<button type="button" class="op pj" data-act="'+pre+'-swap" data-pid="'+esc(id)+'">'+teamIc(k,id,26,q)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><div class="fila" style="margin-top:8px"><button type="button" class="btn sm" data-act="'+pre+'-mix">🔀 Al azar</button></div>':'')+
       (k==='codigo'&&u.a.length&&u.b.length?'<p class="campo">Jefe de espías</p>'+['a','b'].map(q=>{u.jefe=u.jefe||{};if(!u[q].includes(u.jefe[q]))u.jefe[q]=u[q][0];
         return '<div class="fu-pos '+q+'">'+u[q].map(id=>'<button type="button" class="op pj" data-act="cs-jefe" data-v="'+q+'" data-pid="'+esc(id)+'" aria-pressed="'+(u.jefe[q]===id)+'">'+espia(P(id),30)+esc(pName(id))+'</button>').join('')+'</div>';}).join(''):'')+
       (c.tipo==='dos'&&u.ids.length===2?'<div class="aj-colores"><div class="aj-c"><i class="pz w"></i>Blancas<b>'+esc(pName(u.ids[0]))+'</b></div><button type="button" class="btn sm" data-act="'+pre+'-rev" aria-label="Cambiar colores">⇄</button><div class="aj-c"><i class="pz b"></i>Negras<b>'+esc(pName(u.ids[1]))+'</b></div></div>':'')+
       (c.meta?'':'<button class="btn full" style="margin-top:16px" data-act="'+pre+'-go"'+(ok?'':' disabled')+'>Empezar</button>')+'</div>'+
-      (c.meta?'<div class="card"><h3>Partida</h3><p class="campo">'+(k==='futbolin'?'Goles para ganar un partido':'Se juega a')+'</p><div class="seg">'+c.meta.map(n=>'<button type="button" data-act="'+pre+'-meta" data-v="'+n+'" aria-pressed="'+(u.meta===n)+'">'+n+'</button>').join('')+'<button type="button" data-act="'+pre+'-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+u.meta:'Otro')+'</button></div>'+
+      (c.meta?'<div class="card"><h3>Partida</h3><p class="campo">'+(k==='futbolin'?'Goles para ganar un partido':'Se juega a')+'</p><div class="seg">'+c.meta.map(n=>'<button type="button" data-act="'+pre+'-meta" data-v="'+n+'" aria-pressed="'+(u.meta===n)+'">'+n+'</button>').join('')+'<button type="button" data-act="'+pre+'-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+u.meta:'Otro')+'</button>'+(k==='gestos'?'<button type="button" data-act="ge-meta" data-v="0" aria-pressed="'+(u.meta===0)+'">Sin límite</button>':'')+'</div>'+
         (k==='gestos'?(u.w=u.w||{f:1,m:2,d:3},'<p class="campo">Puntos por carta</p>'+GEDIF.map(([q,l])=>geStep('ge-w',q,u.w[q],l)).join('')):'')+
         (k==='futbolin'?'<p class="campo">Al llegar</p><div class="seg">'+[['oro','Gol de oro'],['dif','Por 2 de diferencia']].map(([q,l])=>'<button type="button" data-act="fu-modo" data-v="'+q+'" aria-pressed="'+(u.modo===q)+'">'+l+'</button>').join('')+'</div>'+
           '<p class="campo">Partidos · al mejor de</p><div class="seg">'+[1,3,5].map(n=>'<button type="button" data-act="fu-bo" data-v="'+n+'" aria-pressed="'+(u.bo===n)+'">'+n+'</button>').join('')+'<button type="button" data-act="fu-bootro" aria-pressed="'+(u.bo>5)+'">'+(u.bo>5?'Otro · '+u.bo:'Otro')+'</button><button type="button" data-act="fu-bo" data-v="0" aria-pressed="'+(u.bo===0)+'">Sin límite</button></div>':'')+
@@ -777,17 +778,31 @@ function fuPosStats(id){const o={def:{g:0,w:0},atq:{g:0,w:0},rota:{g:0,w:0}};
   return '<p class="campo">Por posición · victorias / partidas</p><dl class="pc">'+rows.map(([r,l])=>'<div class="pc-row"><dt>'+l+'</dt><dd>'+o[r].w+' / '+o[r].g+' · '+Math.round(o[r].w/o[r].g*100)+'%</dd></div>').join('')+'</dl>';}
 function geTurno(g){const R0=g.rounds,t=R0.length?(R0[R0.length-1].t==='a'?'b':'a'):'a',ids=g[t].ids,prev=R0.filter(r=>r.t===t).pop(),n=prev?ids.indexOf(prev.act)+1:0;
   const act=g.next&&ids.includes(g.next)?g.next:ids[n%ids.length];return {t,act,adiv:ids.filter(x=>x!==act)};}
+const ICRELOJ='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12"/><path d="M7 2v3.5c0 2 1.6 3.6 3.2 5L12 12l1.8-1.5C15.4 9.1 17 7.5 17 5.5V2M7 22v-3.5c0-2 1.6-3.6 3.2-5L12 12l1.8 1.5c1.6 1.4 3.2 3 3.2 5V22"/><path d="M9.5 19.5h5" stroke-width="2.4"/></svg>';
+let relojT=null;
+function relojModal(){closeModal();let secs=+(localStorage.getItem('mesa-reloj')||60);if(!(secs>0))secs=60;let end=null,left=secs;
+  const m=document.createElement('div');m.id='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');document.body.appendChild(m);
+  const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  const stop=()=>{if(relojT){clearInterval(relojT);relojT=null;}};
+  const draw=()=>{const run=!!end;m.innerHTML='<div class="m-box" style="text-align:center"><h3>Temporizador</h3><div class="tb-reloj'+(run?' on':'')+'" style="margin:14px auto">'+(left<=0?'¡Tiempo!':fmt(left))+'</div>'+
+    (run?'<button type="button" class="btn full" data-r="stop">Parar</button>':'<div class="ge-step" style="justify-content:center"><button type="button" class="btn sm" data-r="-15"'+(secs>15?'':' disabled')+'>−15 s</button><button type="button" class="btn sm" data-r="+15">+15 s</button></div><button type="button" class="btn dark full" style="margin-top:12px" data-r="go">▶ Empezar</button>')+
+    '<div style="margin-top:10px"><button type="button" class="link" data-r="close">Cerrar</button></div></div>';};
+  const tick=()=>{if(!document.body.contains(m)){stop();return;}left=Math.max(0,Math.ceil((end-Date.now())/1000));if(left<=0){stop();end=null;try{navigator.vibrate&&navigator.vibrate([300,120,300]);}catch(e){}draw();left=secs;return;}const t=m.querySelector('.tb-reloj');if(t)t.textContent=fmt(left);};
+  draw();m.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b){if(e.target===m){stop();closeModal();}return;}const v=b.dataset.r;
+    if(v==='close'){stop();closeModal();return;}if(v==='stop'){stop();end=null;left=secs;draw();return;}
+    if(v==='go'){end=Date.now()+secs*1000;left=secs;stop();relojT=setInterval(tick,200);draw();return;}
+    secs=Math.max(15,secs+(+v));left=secs;localStorage.setItem('mesa-reloj',secs);draw();});}
 const GEDIF=[['f','Fácil'],['m','Medio'],['d','Difícil']];
 const gePts=(g,r)=>r.c?GEDIF.reduce((t,[q])=>t+(r.c[q]||0)*((g.w||{})[q]||1),0):r.ok?1:0;
 const geCartas=r=>r.c?GEDIF.reduce((t,[q])=>t+(r.c[q]||0),0):r.ok?1:0;
 function geScore(g){const sc={a:0,b:0};g.rounds.forEach(r=>{sc[r.t]+=gePts(g,r);});g.score=sc;}
 const geStep=(act,q,v,lab)=>'<div class="ge-step"><span class="ge-l">'+lab+'</span><button type="button" class="btn sm" data-act="'+act+'" data-v="'+q+'" data-d="-1"'+(v>0?'':' disabled')+' aria-label="Menos">−</button><b class="ge-n">'+v+'</b><button type="button" class="btn sm" data-act="'+act+'" data-v="'+q+'" data-d="1" aria-label="Más">+</button></div>';
 VIEWS.gestos=()=>{const k='gestos',g=D.gestos.live;if(R.t&&R.t!=='jugar'||!g||!g.rounds)return sgView(k);
-  const sc=g.score,w=['a','b'].find(q=>sc[q]>=g.meta),tu=geTurno(g),dr=g.dr=g.dr||{f:0,m:0,d:0},W=g.w||{f:1,m:1,d:1};
-  let body='<div class="bi-marc">'+['a','b'].map(q=>'<div class="bi-p'+(w===q?' w':!w&&tu.t===q?' turno':'')+'"><span class="bi-bolas">'+g[q].ids.map(id=>claqueta(P(id),30)).join('')+'</span><b>'+esc(sgNom(g[q].ids))+'</b><span class="bi-n">'+sc[q]+'</span></div>').join('<span class="muted">–</span>')+'</div><p class="ayuda" style="text-align:center">A '+g.meta+' puntos · '+GEDIF.map(([q,l])=>l+' '+W[q]).join(' · ')+'</p>';
+  const sc=g.score,w=g.meta>0?['a','b'].find(q=>sc[q]>=g.meta):null,tu=geTurno(g),dr=g.dr=g.dr||{f:0,m:0,d:0},W=g.w||{f:1,m:1,d:1};
+  let body='<div class="bi-marc">'+['a','b'].map(q=>'<div class="bi-p'+(w===q?' w':!w&&tu.t===q?' turno':'')+'"><span class="bi-bolas">'+g[q].ids.map(id=>claqueta(P(id),30)).join('')+'</span><b>'+esc(sgNom(g[q].ids))+'</b><span class="bi-n">'+sc[q]+'</span></div>').join('<span class="muted">–</span>')+'</div><p class="ayuda" style="text-align:center">'+(g.meta>0?'A '+g.meta+' puntos':'Sin límite')+' · '+GEDIF.map(([q,l])=>l+' '+W[q]).join(' · ')+'</p>';
   if(w)body+='<div class="ganador"><h2>¡Gana'+(g[w].ids.length>1?'n ':' ')+esc(sgNom(g[w].ids))+'!</h2><div class="fila" style="margin-top:12px"><button class="btn dark" data-act="ge-save">Guardar partida</button><button class="btn sm" data-act="ge-undo">Deshacer</button></div></div>';
   else{const pts=gePts(g,{c:dr});
-    body+='<div class="card"><h3>Turno '+(g.rounds.length+1)+'</h3><p class="campo">Actúa</p><div class="fila">'+g[tu.t].ids.map(id=>'<button type="button" class="op pj" data-act="ge-act" data-pid="'+esc(id)+'" aria-pressed="'+(id===tu.act)+'">'+claqueta(P(id),28)+esc(pName(id))+'</button>').join('')+'</div>'+
+    body+='<div class="card"><div class="fila" style="justify-content:space-between;align-items:center"><h3>Turno '+(g.rounds.length+1)+'</h3><button type="button" class="btn sm reloj-b" data-act="ge-reloj" aria-label="Temporizador">'+ICRELOJ+'</button></div><p class="campo">Actúa</p><div class="fila">'+g[tu.t].ids.map(id=>'<button type="button" class="op pj" data-act="ge-act" data-pid="'+esc(id)+'" aria-pressed="'+(id===tu.act)+'">'+claqueta(P(id),28)+esc(pName(id))+'</button>').join('')+'</div>'+
     '<p class="campo">Adivinan</p><p style="margin:0;font-weight:800">'+(tu.adiv.length?esc(sgNom(tu.adiv)):'—')+'</p>'+
     '<p class="campo">Cartas acertadas</p>'+GEDIF.map(([q,l])=>geStep('ge-c',q,dr[q],l)).join('')+
     '<button class="btn dark full" style="margin-top:14px" data-act="ge-turno">Guardar turno · '+plural(pts,'punto','puntos')+'</button>'+
@@ -834,6 +849,7 @@ function sgClick(t,a){const m=/^(fu|ge|cs|da|co|mo)-(.*)$/.exec(a);if(!m)return 
     case 'act':g.next=pid;break;
     case 'c':{const d=+t.dataset.d;g.dr=g.dr||{f:0,m:0,d:0};g.dr[v]=Math.max(0,(g.dr[v]||0)+d);save();break;}
     case 'w':{if(k==='gestos'&&t.dataset.d){u.w=u.w||{f:1,m:2,d:3};u.w[v]=Math.max(0,(u.w[v]||0)+(+t.dataset.d));break;}u.draft={w:v,como:(u.draft&&u.draft.como)||null};break;}
+    case 'reloj':relojModal();return true;
     case 'turno':{const tu=geTurno(g);g.rounds.push({t:tu.t,act:tu.act,c:Object.assign({f:0,m:0,d:0},g.dr)});g.dr={f:0,m:0,d:0};g.next=null;geScore(g);save();break;}
     case 'jefe':u.jefe=u.jefe||{};u.jefe[v]=pid;break;
     case 'posw':u[v].reverse();break;
