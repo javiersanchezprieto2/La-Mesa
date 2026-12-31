@@ -444,7 +444,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 idb('readonly').then(s=>{if(!s)return;try{const x=limpia(JSON.parse(s));if(cuenta(x)>cuenta(D)){D=x;try{localStorage.setItem(KEY,s);}catch(e){}render();toast('Datos recuperados de la copia interna.');}}catch(e){}});
 
 /* ---------- jugadores ---------- */
-const APPV='49';
+const APPV='50';
 const P=id=>D.players.find(p=>p.id===id);
 const pName=id=>{const p=P(id);return p?p.name:'Jugador borrado';};
 const pHex=p=>(p&&HEXOK(p.hex))||CHIPHEX[colorIdx(p)];
@@ -479,12 +479,31 @@ function futFig(t,s){s=s||32;const c=FUC[t],d=FUD[t],l=FUL[t];
     '<ellipse cx="20" cy="6.8" rx="3.9" ry="4.6" fill="'+c+'"/>'+
     '<path d="M16 6.2c-.4-3.4 1.6-5.4 4-5.4s4.4 2 4 5.4c-.6-1.6-2-2.4-4-2.4s-3.4.8-4 2.4z" fill="'+d+'"/>'+
     '</g><circle cx="20" cy="16.6" r="1.3" fill="'+d+'"/><path d="M13 14.4v5.4" stroke="#fff" stroke-width="1" opacity=".35" stroke-linecap="round"/></svg>';}
+function espiaFig(t,s){s=s||32;const c=FUC[t],d=FUD[t],l=FUL[t];
+  return '<svg class="espia" width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true">'+
+    '<path d="M8 39c0-9 4-15 12-15s12 6 12 15z" fill="'+c+'" stroke="'+d+'" stroke-width="1.2" stroke-linejoin="round"/>'+
+    '<path d="M20 24l-4.6 6.4 4.6 8.6 4.6-8.6z" fill="'+l+'" stroke="'+d+'" stroke-width="1" stroke-linejoin="round"/>'+
+    '<path d="M20 26.4l-1.6 2.4 1.6 7 1.6-7z" fill="'+d+'"/>'+
+    '<path d="M14.6 24.6l5.4 8.2M25.4 24.6L20 32.8" stroke="'+d+'" stroke-width="1.2" fill="none"/>'+
+    '<ellipse cx="20" cy="17" rx="6.4" ry="7" fill="#F1C9A0" stroke="'+d+'" stroke-width="1.1"/>'+
+    '<path d="M13.4 16.2h13.2v2.6c0 1.2-1 2-2.2 2h-2.4c-1 0-1.6-.8-1.8-1.6h-.4c-.2.8-.8 1.6-1.8 1.6h-2.4c-1.2 0-2.2-.8-2.2-2z" fill="#1E1E1E"/>'+
+    '<ellipse cx="20" cy="12.6" rx="13" ry="2.6" fill="'+c+'" stroke="'+d+'" stroke-width="1.2"/>'+
+    '<path d="M13.2 12.4c0-4.4 2.4-8.6 6.8-8.6s6.8 4.2 6.8 8.6c-2 .8-4.4 1.1-6.8 1.1s-4.8-.3-6.8-1.1z" fill="'+c+'" stroke="'+d+'" stroke-width="1.2" stroke-linejoin="round"/>'+
+    '<path d="M13.4 10.4c2.2.8 4.4 1.1 6.6 1.1s4.4-.3 6.6-1.1" stroke="'+d+'" stroke-width="2.2" fill="none"/></svg>';}
+function espia(p,s,t){return espiaFig(t||((FUALT++)%2?'b':'a'),s);}
+const teamIc=(k,id,s,q)=>k==='futbolin'?futbolista(P(id),s+4,q):k==='codigo'?espia(P(id),s+4,q):chip(P(id),s);
+function compH(k,id){const m={};D[k].games.forEach(g0=>{const g=k==='billar'?biNorm(g0):g0;if(!g.a||!g.b)return;['a','b'].forEach(q=>{const ids=(g[q]&&g[q].ids)||[];if(ids.length<2||!ids.includes(id))return;ids.forEach(o=>{if(o===id||!P(o))return;const y=m[o]=m[o]||{g:0,w:0};y.g++;if(g.winner===q)y.w++;});});});
+  const ks=Object.keys(m);if(!ks.length)return '';ks.sort((a,b)=>m[b].w/m[b].g-m[a].w/m[a].g||m[b].g-m[a].g);
+  return '<p class="campo">Con cada compañero · victorias / partidas</p><dl class="pc">'+ks.map(o=>'<div class="pc-row"><dt><span class="who">'+chip(P(o),24)+esc(pName(o))+'</span></dt><dd>'+m[o].w+' / '+m[o].g+' · '+Math.round(m[o].w/m[o].g*100)+'%</dd></div>').join('')+'</dl>';}
+function csJefeStats(id){const o={j:{g:0,w:0},a:{g:0,w:0}};D.codigo.games.forEach(g=>{if(!g.jefe||g.q)return;['a','b'].forEach(q=>{if(!(g[q].ids||[]).includes(id))return;const r=g.jefe[q]===id?'j':'a';o[r].g++;if(g.winner===q)o[r].w++;});});
+  const rows=[['j','Jefe de espías'],['a','Agente']].filter(([r])=>o[r].g);if(!rows.length)return '';
+  return '<p class="campo">Por papel · victorias / partidas</p><dl class="pc">'+rows.map(([r,l])=>'<div class="pc-row"><dt>'+l+'</dt><dd>'+o[r].w+' / '+o[r].g+' · '+Math.round(o[r].w/o[r].g*100)+'%</dd></div>').join('')+'</dl>';}
 function futbolista(p,s,t){return futFig(t||((FUALT++)%2?'b':'a'),s);}
 function pieza(p,s){return piezaSVG(piezaDe(p&&p.id),s);}
 function ficha(p,s){s=s||32;const c=ryHex(pHex(p)),l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   return '<svg class="dic" width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="'+c+'"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2.6"/><circle cx="20" cy="20" r="17.6" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/><text x="20" y="20.8" text-anchor="middle" dominant-baseline="central" font-family="Archivo,system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff">'+l+'</text></svg>';}
 const BARAJA=new Set(['mus','chinchon','culo','pepino','escoba']);
-function chip(p,s){if(BARAJA.has(R.g))return carta(p,(s||32)+4);if(R.g==='raya')return ficha(p,s);if(R.g==='ajedrez')return pieza(p,(s||32)+4);if(R.g==='futbolin')return futbolista(p,(s||32)+4);return chipRaw(p,s);}
+function chip(p,s){if(BARAJA.has(R.g))return carta(p,(s||32)+4);if(R.g==='raya')return ficha(p,s);if(R.g==='ajedrez')return pieza(p,(s||32)+4);if(R.g==='futbolin')return futbolista(p,(s||32)+4);if(R.g==='codigo')return espia(p,(s||32)+4);return chipRaw(p,s);}
 function chipRaw(p,s){const l=p&&p.name?esc(Array.from(p.name)[0]):'?';return '<span class="chip" style="--c:'+pHex(p)+';--s:'+(s||32)+'px" aria-hidden="true">'+l+'</span>';}
 function diana(p,s){s=s||32;const c=dHex(p),l=p&&p.name?esc(Array.from(p.name)[0].toUpperCase()):'?';
   let h='<circle r="100" fill="#1E1E1E"/>';
@@ -696,14 +715,16 @@ function sgLinea(k,g){const c=SG[k];
   if(c.tipo==='elim')return rankLinea(g);
   if(c.tipo==='dos'){const [w,b]=[g.a.ids[0],g.b.ids[0]];return !g.winner?vsH(w,b)+'<span class="ayuda">½–½</span>':winH(g[g.winner].ids[0],g.winner==='a'?'con blancas':'con negras');}
   const w=g.winner,o=w==='a'?'b':'a';if(!w)return '<span class="who" style="flex:1">'+esc(sgNom(g.a.ids))+' <span class="muted">vs</span> '+esc(sgNom(g.b.ids))+'</span>';
-  return '<span class="who" style="flex:1">'+g[w].ids.map(id=>k==='futbolin'?futbolista(P(id),26,w):chip(P(id),22)).join('')+'<b>'+esc(sgNom(g[w].ids))+'</b></span><span class="ayuda">'+(g.partidos&&g.partidos.length===1?g.partidos[0][w]+'–'+g.partidos[0][o]:g.score?g.score[w]+'–'+g.score[o]:c.como&&g.como?(g.como==='asesino'?'Asesino':'Palabras'):'')+'</span>';}
+  return '<span class="who" style="flex:1">'+g[w].ids.map(id=>teamIc(k,id,22,w)).join('')+'<b>'+esc(sgNom(g[w].ids))+'</b></span><span class="ayuda">'+(g.partidos&&g.partidos.length===1?g.partidos[0][w]+'–'+g.partidos[0][o]:g.score?g.score[w]+'–'+g.score[o]:c.como&&g.como?(g.como==='asesino'?'Asesino':'Palabras'):'')+'</span>';}
 function sgView(k){const c=SG[k],pre=c.pre,u=UI[pre],t=R.t||'jugar';let body;
   if(t==='elo')body=c.tipo==='elim'?eloH(k):eloSimpleH(k);
-  else if(t==='stats')body=jugadoresSimple(k,pre,k==='futbolin'?fuPosStats:null);
-  else if(t==='partidas')body=partidasSimple(k,pre,g=>sgLinea(k,g),g=>{if(c.tipo==='elim'&&g.elim&&g.elim.length)return '<p class="ayuda">Orden en que cayeron: '+g.elim.map(pName).map(esc).join(' → ')+'</p>';if(g.partidos&&g.partidos.length)return (g.pos?'<p class="ayuda">'+['a','b'].map(q=>{const x=g.pos[q];return x==='rota'?'Alternando: '+esc(sgNom(g[q].ids)):'DEF '+esc(pName(x.def))+' · ATQ '+esc(pName(x.atq));}).join('<br>')+'</p>':'')+'<p class="ayuda">A '+g.meta+' goles'+(g.modo==='dif'?' · por 2 de diferencia':' · gol de oro')+'</p><ol class="bi-hist">'+g.partidos.map(x=>'<li><b>'+esc(sgNom(g[x.w].ids))+'</b> <span class="ayuda">'+x[x.w]+'–'+x[x.w==='a'?'b':'a']+'</span></li>').join('')+'</ol>';if(c.como&&g.como)return '<p class="ayuda">'+esc((c.como.find(x=>x[0]===g.como)||[0,''])[1])+'</p>';return '';});
+  else if(t==='stats')body=jugadoresSimple(k,pre,k==='futbolin'?fuPosStats:k==='codigo'?csJefeStats:null);
+  else if(t==='partidas')body=partidasSimple(k,pre,g=>sgLinea(k,g),g=>{if(c.tipo==='elim'&&g.elim&&g.elim.length)return '<p class="ayuda">Orden en que cayeron: '+g.elim.map(pName).map(esc).join(' → ')+'</p>';if(g.partidos&&g.partidos.length)return (g.pos?'<p class="ayuda">'+['a','b'].map(q=>{const x=g.pos[q];return x==='rota'?'Alternando: '+esc(sgNom(g[q].ids)):'DEF '+esc(pName(x.def))+' · ATQ '+esc(pName(x.atq));}).join('<br>')+'</p>':'')+'<p class="ayuda">A '+g.meta+' goles'+(g.modo==='dif'?' · por 2 de diferencia':' · gol de oro')+'</p><ol class="bi-hist">'+g.partidos.map(x=>'<li><b>'+esc(sgNom(g[x.w].ids))+'</b> <span class="ayuda">'+x[x.w]+'–'+x[x.w==='a'?'b':'a']+'</span></li>').join('')+'</ol>';if(c.como&&g.como)return '<p class="ayuda">'+esc((c.como.find(x=>x[0]===g.como)||[0,''])[1])+(g.jefe?'<br>Jefes de espías: '+['a','b'].map(q=>esc(pName(g.jefe[q]))).join(' y '):'')+'</p>';return '';});
   else if(!D[k].live){u.ids=u.ids.filter(P);if(sgTeam(k)&&c.tipo==='eq')sgReparte(u);const ok=sgOk(k,u),otro=c.meta&&!c.meta.includes(u.meta);
     body='<div class="card"><h3>¿Quién juega?</h3><div style="margin-top:12px">'+pickH(u.ids,pre+'-pick')+'</div>'+
-      (c.tipo==='eq'&&u.ids.length?'<div class="parejas" style="margin-top:12px">'+['a','b'].map(q=>'<div class="pareja '+q+'"><span class="lab">'+(q==='a'?'Equipo azul':'Equipo rojo')+'</span>'+u[q].map(id=>'<button type="button" class="op pj" data-act="'+pre+'-swap" data-pid="'+esc(id)+'">'+(k==='futbolin'?futbolista(P(id),30,q):chip(P(id),26))+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><div class="fila" style="margin-top:8px"><button type="button" class="btn sm" data-act="'+pre+'-mix">🔀 Al azar</button></div>':'')+
+      (c.tipo==='eq'&&u.ids.length?'<div class="parejas" style="margin-top:12px">'+['a','b'].map(q=>'<div class="pareja '+q+'"><span class="lab">'+(q==='a'?'Equipo azul':'Equipo rojo')+'</span>'+u[q].map(id=>'<button type="button" class="op pj" data-act="'+pre+'-swap" data-pid="'+esc(id)+'">'+teamIc(k,id,26,q)+esc(pName(id))+'</button>').join('')+'</div>').join('')+'</div><div class="fila" style="margin-top:8px"><button type="button" class="btn sm" data-act="'+pre+'-mix">🔀 Al azar</button></div>':'')+
+      (k==='codigo'&&u.a.length&&u.b.length?'<p class="campo">Jefe de espías</p>'+['a','b'].map(q=>{u.jefe=u.jefe||{};if(!u[q].includes(u.jefe[q]))u.jefe[q]=u[q][0];
+        return '<div class="fu-pos '+q+'">'+u[q].map(id=>'<button type="button" class="op pj" data-act="cs-jefe" data-v="'+q+'" data-pid="'+esc(id)+'" aria-pressed="'+(u.jefe[q]===id)+'">'+espia(P(id),30,q)+esc(pName(id))+'</button>').join('')+'</div>';}).join(''):'')+
       (c.tipo==='dos'&&u.ids.length===2?'<div class="aj-colores"><div class="aj-c"><i class="pz w"></i>Blancas<b>'+esc(pName(u.ids[0]))+'</b></div><button type="button" class="btn sm" data-act="'+pre+'-rev" aria-label="Cambiar colores">⇄</button><div class="aj-c"><i class="pz b"></i>Negras<b>'+esc(pName(u.ids[1]))+'</b></div></div>':'')+
       (c.meta?'':'<button class="btn full" style="margin-top:16px" data-act="'+pre+'-go"'+(ok?'':' disabled')+'>Empezar</button>')+'</div>'+
       (c.meta?'<div class="card"><h3>Partida</h3><p class="campo">'+(k==='futbolin'?'Goles para ganar un partido':'Se juega a')+'</p><div class="seg">'+c.meta.map(n=>'<button type="button" data-act="'+pre+'-meta" data-v="'+n+'" aria-pressed="'+(u.meta===n)+'">'+n+'</button>').join('')+'<button type="button" data-act="'+pre+'-otro" aria-pressed="'+otro+'">'+(otro?'Otro · '+u.meta:'Otro')+'</button></div>'+
@@ -717,7 +738,7 @@ function sgView(k){const c=SG[k],pre=c.pre,u=UI[pre],t=R.t||'jugar';let body;
         (g.elim.length?'<div class="card"><h3>Eliminados</h3><ol class="bi-hist">'+g.elim.map(id=>'<li>'+esc(pName(id))+'</li>').join('')+'</ol></div>':'');}
     else if(c.tipo==='dos'){body='<div class="card"><h3>¿Cómo ha acabado?</h3><div style="display:grid;gap:10px;margin-top:12px"><button class="btn" data-act="'+pre+'-res" data-v="a">Ganan blancas · '+esc(pName(g.a.ids[0]))+'</button><button class="btn" data-act="'+pre+'-res" data-v="d">Tablas</button><button class="btn" data-act="'+pre+'-res" data-v="b">Ganan negras · '+esc(pName(g.b.ids[0]))+'</button></div></div>';}
     else if(c.como){const d=u.draft||{};
-      body='<div class="card"><h3>¿Quién gana?</h3><div style="display:grid;gap:10px;margin-top:12px">'+['a','b'].map(q=>'<button class="btn'+(d.w===q?' dark':'')+'" data-act="'+pre+'-w" data-v="'+q+'">'+esc(sgNom(g[q].ids))+'</button>').join('')+'</div>'+
+      body='<div class="card"><h3>¿Quién gana?</h3><div style="display:grid;gap:10px;margin-top:12px">'+['a','b'].map(q=>'<button class="btn'+(d.w===q?' dark':'')+'" data-act="'+pre+'-w" data-v="'+q+'">'+esc(sgNom(g[q].ids))+'</button>'+(g.jefe?'<p class="ayuda" style="margin:-4px 0 0;text-align:center">Jefe de espías: '+esc(pName(g.jefe[q]))+'</p>':'')).join('')+'</div>'+
         (d.w?'<p class="campo">¿Cómo?</p><div class="bi-opts">'+c.como.map(([q,l])=>'<button type="button" class="op" data-act="'+pre+'-como" data-v="'+q+'" aria-pressed="'+(d.como===q)+'">'+l+'</button>').join('')+'</div><button class="btn dark full" style="margin-top:14px" data-act="'+pre+'-save"'+(d.como?'':' disabled')+'>Guardar partida</button>':'')+'</div>';}
     else{const sc=g.score,w=['a','b'].find(q=>sc[q]>=g.meta);
       body='<div class="bi-marc">'+['a','b'].map(q=>'<div class="bi-p'+(w===q?' w':'')+'"><span class="bi-bolas">'+g[q].ids.map(id=>chip(P(id),30)).join('')+'</span><b>'+esc(sgNom(g[q].ids))+'</b><span class="bi-n">'+sc[q]+'</span>'+(w?'':'<button class="btn" style="margin-top:8px;width:100%" data-act="'+pre+'-mas" data-v="'+q+'">+1</button><button class="btn sm" style="margin-top:6px" data-act="'+pre+'-menos" data-v="'+q+'"'+(sc[q]?'':' disabled')+'>−1</button>')+'</div>').join('<span class="muted">–</span>')+'</div>'+
@@ -767,9 +788,10 @@ function sgClick(t,a){const m=/^(fu|ge|cs|da|co|mo)-(.*)$/.exec(a);if(!m)return 
     case 'otro':{const x=prompt('¿A cuántos '+c.u+'?',String(u.meta));const n=parseInt(x,10);if(n>0&&n<1000)u.meta=n;else if(x!=null)toast('Escribe un número.',true);break;}
     case 'go':{if(c.tipo==='eq')sgReparte(u);if(!sgOk(k,u))return true;
       if(c.tipo==='elim')newLive(k,{order:u.ids.slice(),elim:[]});
-      else{const a=c.tipo==='dos'?[u.ids[0]]:u.a.slice(),b=c.tipo==='dos'?[u.ids[1]]:u.b.slice();newLive(k,Object.assign({a:{ids:a},b:{ids:b},order:a.concat(b)},c.meta?{meta:u.meta,score:{a:0,b:0}}:{},k==='futbolin'?{modo:u.modo||'oro',bo:u.bo==null?1:u.bo,goles:[],pos:a.length===2?{a:{def:a[0],atq:a[1]},b:{def:b[0],atq:b[1]}}:null}:{}));}
+      else{const a=c.tipo==='dos'?[u.ids[0]]:u.a.slice(),b=c.tipo==='dos'?[u.ids[1]]:u.b.slice();newLive(k,Object.assign({a:{ids:a},b:{ids:b},order:a.concat(b)},k==='codigo'?{jefe:{a:(u.jefe||{}).a||a[0],b:(u.jefe||{}).b||b[0]}}:{},c.meta?{meta:u.meta,score:{a:0,b:0}}:{},k==='futbolin'?{modo:u.modo||'oro',bo:u.bo==null?1:u.bo,goles:[],pos:a.length===2?{a:{def:a[0],atq:a[1]},b:{def:b[0],atq:b[1]}}:null}:{}));}
       u.draft=null;return true;}
     case 'modo':u.modo=v;break;
+    case 'jefe':u.jefe=u.jefe||{};u.jefe[v]=pid;break;
     case 'posw':u[v].reverse();break;
     case 'bo':u.bo=+v;break;
     case 'bootro':{const x=prompt('¿Al mejor de cuántos partidos?',String(u.bo>5?u.bo:7));const n=parseInt(x,10);if(n>0&&n<100)u.bo=n;else if(x!=null)toast('Escribe un número.',true);break;}
@@ -2258,7 +2280,7 @@ function jugadoresSimple(k,pre,extra){
     '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['win','🏆 Victorias'],['az','A → Z'],['za','Z → A']].map(([q,t])=>'<button type="button" data-act="'+pre+'-sortp" data-v="'+q+'" aria-pressed="'+(ord===q)+'">'+t+'</button>').join('')+'</div>'+
     '<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{const x=st[p.id],op=!!u.openP[p.id];
       return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="'+pre+'-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'">'+chip(p,30)+'<b style="flex:1;text-align:left">'+esc(p.name)+'</b><span class="ayuda">🏆 '+x.w+'</span><span class="flecha">▾</span></button>'+
-        (op?'<div class="am-body"><dl class="pc">'+[['Partidas',x.g],['Victorias',x.w],['Empates',x.d],['Derrotas',x.g-x.w-x.d],['% victorias',Math.round(x.w/x.g*100)+'%']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl>'+(extra?extra(p.id):'')+'</div>':'')+'</article>';}).join('')+'</div></div>';
+        (op?'<div class="am-body"><dl class="pc">'+[['Partidas',x.g],['Victorias',x.w],['Empates',x.d],['Derrotas',x.g-x.w-x.d],['% victorias',Math.round(x.w/x.g*100)+'%']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl>'+(extra?extra(p.id):'')+compH(k,p.id)+'</div>':'')+'</article>';}).join('')+'</div></div>';
 }
 function partidasSimple(k,pre,linea,det){
   const u=UI[pre],list=D[k].games.slice().sort((a,b)=>b.createdAt-a.createdAt);if(!list.length)return vacioH('🗂️','Las partidas que guardes saldrán aquí.');
@@ -2607,7 +2629,7 @@ VIEWS.billar=()=>{
         '<div class="seg" style="margin-top:10px" role="group" aria-label="Ordenar">'+[['win','🏆 Victorias'],['az','A → Z'],['za','Z → A']].map(([q,l])=>'<button type="button" data-act="bi-sortp" data-v="'+q+'" aria-pressed="'+(ord===q)+'">'+l+'</button>').join('')+'</div>'+
         '<div class="card flush lista" style="margin-top:12px">'+ps.map(p=>{const x=st[p.id],op=!!s.openP[p.id];
           return '<article data-n="'+esc(norm(p.name))+'"><button type="button" class="plegable item" data-act="bi-openp" data-pid="'+esc(p.id)+'" aria-expanded="'+op+'">'+bola(p,30)+'<b style="flex:1;text-align:left">'+esc(p.name)+'</b><span class="ayuda">🏆 '+x.w+'</span><span class="flecha">▾</span></button>'+
-            (op?'<div class="am-body"><dl class="pc">'+[['Enfrentamientos',x.g+' · '+x.w+' ganados'],['Partidas',x.r+' · '+x.rw+' ganadas ('+(x.r?Math.round(x.rw/x.r*100):0)+'%)'],['Ha metido la negra para ganar',x.negra],['Ganadas por falta del otro',x.falta],['Ha metido la negra antes o en otra tronera',x.miNegraMal],['Ha metido la negra y la blanca',x.miBlanca],['Al otro le quedaba solo la negra',x.solo],['Bolas que le quedaban al otro (media)',x.qn?nf1.format(x.qd/x.qn):'—']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>':'')+'</article>';}).join('')+'</div></div>';}}
+            (op?'<div class="am-body"><dl class="pc">'+[['Enfrentamientos',x.g+' · '+x.w+' ganados'],['Partidas',x.r+' · '+x.rw+' ganadas ('+(x.r?Math.round(x.rw/x.r*100):0)+'%)'],['Ha metido la negra para ganar',x.negra],['Ganadas por falta del otro',x.falta],['Ha metido la negra antes o en otra tronera',x.miNegraMal],['Ha metido la negra y la blanca',x.miBlanca],['Al otro le quedaba solo la negra',x.solo],['Bolas que le quedaban al otro (media)',x.qn?nf1.format(x.qd/x.qn):'—']].map(([a,b])=>'<div class="pc-row"><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl>'+compH('billar',p.id)+'</div>':'')+'</article>';}).join('')+'</div></div>';}}
   else if(t==='partidas'){const list=D.billar.games.slice().sort((a,b)=>b.createdAt-a.createdAt);
     body=!list.length?vacioH('🗂️','Las partidas que guardes saldrán aquí.'):'<div class="card flush lista">'+list.map(g0=>{const g=biNorm(g0),w=g.winner||'a',wi=g[w].ids,wn=g.racks.filter(r=>r.w===w).length,op=!!s.open[g.id];
       return '<article><button type="button" class="plegable" data-act="bi-open" data-id="'+esc(g.id)+'" aria-expanded="'+op+'"><div class="pl-top"><span class="who">'+wi.map(id=>bola(P(id),24)).join('')+'<b>'+esc(biNom(wi))+'</b></span><span class="ayuda" style="margin-left:auto">'+(g.q?'a '+esc(biNom(g[biOtro(w)].ids))+'</span>'+qTag(g):wn+'–'+(g.racks.length-wn)+' a '+esc(biNom(g[biOtro(w)].ids))+'</span>')+'<span class="flecha">▾</span></div></button>'+
